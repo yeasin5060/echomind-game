@@ -26,57 +26,63 @@ export const GAME_MODES = ['sequence', 'reverse', 'matrix', 'match'];
 export const THEMES = {
   cyberpunk: {
     id: 'cyberpunk',
-    name: 'Cyberpunk Neon',
-    primary: '#8b5cf6',
-    secondary: '#06b6d4',
-    accent: '#f43f5e',
-    glow: 'rgba(139, 92, 246, 0.4)',
-    bgGradient: 'radial-gradient(circle at 50% 20%, #1e113a 0%, #0d091a 60%, #06040b 100%)'
+    name: 'Midnight Nebula',
+    primary: '#a78bfa',
+    secondary: '#22d3ee',
+    accent: '#fb7185',
+    glow: 'rgba(167, 139, 250, 0.45)',
+    bgGradient:
+      'radial-gradient(ellipse at 16% 12%, rgba(124, 58, 237, 0.38) 0%, transparent 50%), radial-gradient(ellipse at 86% 85%, rgba(6, 182, 212, 0.3) 0%, transparent 52%), radial-gradient(circle at 50% 45%, #1c1642 0%, #0f102b 55%, #070718 100%)'
   },
   aurora: {
     id: 'aurora',
     name: 'Cosmic Aurora',
-    primary: '#10b981',
-    secondary: '#6366f1',
-    accent: '#ec4899',
-    glow: 'rgba(16, 185, 129, 0.4)',
-    bgGradient: 'radial-gradient(circle at 50% 20%, #0b2528 0%, #06151c 60%, #02070a 100%)'
+    primary: '#34d399',
+    secondary: '#818cf8',
+    accent: '#f472b6',
+    glow: 'rgba(52, 211, 153, 0.42)',
+    bgGradient:
+      'radial-gradient(ellipse at 20% 15%, rgba(16, 185, 129, 0.34) 0%, transparent 52%), radial-gradient(ellipse at 85% 80%, rgba(99, 102, 241, 0.3) 0%, transparent 52%), radial-gradient(circle at 50% 45%, #0e2c33 0%, #081c29 55%, #040d17 100%)'
   },
   synthwave: {
     id: 'synthwave',
     name: 'Sunset Synth',
-    primary: '#f59e0b',
-    secondary: '#ec4899',
-    accent: '#8b5cf6',
-    glow: 'rgba(245, 158, 11, 0.4)',
-    bgGradient: 'radial-gradient(circle at 50% 20%, #291024 0%, #17071c 60%, #0a020d 100%)'
+    primary: '#fbbf24',
+    secondary: '#f472b6',
+    accent: '#a78bfa',
+    glow: 'rgba(251, 191, 36, 0.42)',
+    bgGradient:
+      'radial-gradient(ellipse at 18% 14%, rgba(236, 72, 153, 0.34) 0%, transparent 50%), radial-gradient(ellipse at 84% 84%, rgba(245, 158, 11, 0.28) 0%, transparent 52%), radial-gradient(circle at 50% 45%, #2f1436 0%, #1b0b28 55%, #0c0416 100%)'
   },
   matrix: {
     id: 'matrix',
-    name: 'Matrix Code',
-    primary: '#22c55e',
-    secondary: '#14b8a6',
-    accent: '#84cc16',
-    glow: 'rgba(34, 197, 94, 0.4)',
-    bgGradient: 'radial-gradient(circle at 50% 20%, #072613 0%, #03140a 60%, #010804 100%)'
+    name: 'Emerald Cyber',
+    primary: '#4ade80',
+    secondary: '#2dd4bf',
+    accent: '#a3e635',
+    glow: 'rgba(74, 222, 128, 0.42)',
+    bgGradient:
+      'radial-gradient(ellipse at 18% 15%, rgba(34, 197, 94, 0.32) 0%, transparent 50%), radial-gradient(ellipse at 82% 85%, rgba(20, 184, 166, 0.28) 0%, transparent 52%), radial-gradient(circle at 50% 45%, #0b2e1d 0%, #051c14 55%, #020d0a 100%)'
   },
   crimson: {
     id: 'crimson',
-    name: 'Crimson Pulse',
-    primary: '#f43f5e',
+    name: 'Velvet Crimson',
+    primary: '#fb7185',
     secondary: '#fb923c',
-    accent: '#a855f7',
-    glow: 'rgba(244, 63, 94, 0.4)',
-    bgGradient: 'radial-gradient(circle at 50% 20%, #2e0f1c 0%, #17060f 60%, #090206 100%)'
+    accent: '#c084fc',
+    glow: 'rgba(251, 113, 133, 0.42)',
+    bgGradient:
+      'radial-gradient(ellipse at 20% 14%, rgba(244, 63, 94, 0.35) 0%, transparent 50%), radial-gradient(ellipse at 84% 84%, rgba(168, 85, 247, 0.28) 0%, transparent 52%), radial-gradient(circle at 50% 45%, #341326 0%, #1e0a1a 55%, #0c040c 100%)'
   },
   arctic: {
     id: 'arctic',
-    name: 'Arctic Ice',
+    name: 'Deep Sapphire',
     primary: '#38bdf8',
     secondary: '#818cf8',
     accent: '#2dd4bf',
-    glow: 'rgba(56, 189, 248, 0.4)',
-    bgGradient: 'radial-gradient(circle at 50% 20%, #0b2239 0%, #061322 60%, #02070e 100%)'
+    glow: 'rgba(56, 189, 248, 0.45)',
+    bgGradient:
+      'radial-gradient(ellipse at 18% 14%, rgba(56, 189, 248, 0.34) 0%, transparent 50%), radial-gradient(ellipse at 85% 82%, rgba(99, 102, 241, 0.32) 0%, transparent 52%), radial-gradient(circle at 50% 45%, #0f294a 0%, #091a33 55%, #040b1a 100%)'
   }
 };
 

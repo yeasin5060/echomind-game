@@ -8,10 +8,10 @@
   --font-mono: 'Space Grotesk', ui-monospace, Consolas, monospace;
 
   /* Baseline Palette */
-  --bg-dark: #0a0714;
-  --card-bg: rgba(22, 16, 42, 0.72);
-  --card-border: rgba(255, 255, 255, 0.08);
-  --card-border-hover: rgba(255, 255, 255, 0.2);
+  --bg-dark: #070718;
+  --card-bg: rgba(15, 16, 40, 0.68);
+  --card-border: rgba(255, 255, 255, 0.11);
+  --card-border-hover: rgba(255, 255, 255, 0.24);
 
   --text-primary: #f8fafc;
   --text-secondary: #94a3b8;
@@ -115,11 +115,22 @@ button {
   transition: background 0.7s ease;
 }
 
+.app-container::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+  background-size: 26px 26px;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.45;
+}
+
 .ambient-orb {
   position: fixed;
   border-radius: 50%;
-  filter: blur(100px);
-  opacity: 0.2;
+  filter: blur(95px);
+  opacity: 0.26;
   pointer-events: none;
   z-index: 0;
   animation: floatOrb 12s ease-in-out infinite alternate;
