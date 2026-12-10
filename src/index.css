@@ -118,6 +118,65 @@ button {
   transition: background 0.7s ease;
 }
 
+.neural-bg-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.bg-echo-rings {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.echo-ring {
+  position: absolute;
+  border-radius: 50%;
+  border: 1px solid var(--theme-primary);
+  opacity: 0;
+  animation: bgSonarPulse 6.5s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.echo-ring.ring-1 {
+  width: min(76vw, 480px);
+  height: min(76vw, 480px);
+}
+
+.echo-ring.ring-2 {
+  width: min(76vw, 480px);
+  height: min(76vw, 480px);
+  border-color: var(--theme-secondary);
+  animation-delay: 3.25s;
+}
+
+.bg-state-userTurn .echo-ring {
+  animation-duration: 4.5s;
+}
+
+.bg-state-roundSuccess .echo-ring {
+  animation-duration: 2.2s;
+  border-width: 1.5px;
+}
+
+.bg-state-paused .echo-ring {
+  animation-play-state: paused;
+}
+
+@keyframes bgSonarPulse {
+  0% { transform: scale(0.58); opacity: 0; }
+  20% { opacity: 0.16; }
+  100% { transform: scale(1.65); opacity: 0; }
+}
+
 .app-container::before {
   content: '';
   position: fixed;
@@ -126,7 +185,13 @@ button {
   background-size: 26px 26px;
   pointer-events: none;
   z-index: 0;
-  opacity: 0.45;
+  opacity: 0.4;
+  animation: gridDrift 28s linear infinite;
+}
+
+@keyframes gridDrift {
+  0% { background-position: 0 0; }
+  100% { background-position: 26px 26px; }
 }
 
 .ambient-orb {
@@ -136,7 +201,16 @@ button {
   opacity: 0.26;
   pointer-events: none;
   z-index: 0;
+  transition: opacity 0.4s ease;
   animation: floatOrb 12s ease-in-out infinite alternate;
+}
+
+.bg-state-roundSuccess .ambient-orb {
+  opacity: 0.4;
+}
+
+.bg-state-gameOver .ambient-orb {
+  opacity: 0.16;
 }
 
 .orb-primary {

@@ -5,6 +5,7 @@ import GameStats from './components/GameStats';
 import MemoryGrid from './components/MemoryGrid';
 import GameControls from './components/GameControls';
 import GameOverlay from './components/GameOverlay';
+import NeuralBackground from './components/NeuralBackground';
 
 export default function App() {
   const [showHelp, setShowHelp] = useState(false);
@@ -97,7 +98,7 @@ export default function App() {
 
   return (
     <div
-      className={`app-container ${isMistakeActive ? 'screen-shake' : ''}`}
+      className={`app-container bg-state-${status} ${isMistakeActive ? 'screen-shake' : ''}`}
       style={{
         background: theme.bgGradient,
         '--theme-primary': theme.primary,
@@ -110,9 +111,24 @@ export default function App() {
         '--backdrop-bg': theme.backdropBg
       }}
     >
-      {/* Dynamic Ambient Background Aura */}
+      {/* Interactive Neural Synapse & Echo Ripple Canvas */}
+      <NeuralBackground
+        theme={theme}
+        status={status}
+        streak={streak}
+        multiplier={multiplier}
+        activeTiles={activeTiles}
+        gridSize={gridSize}
+        mistakeFlash={mistakeFlash}
+      />
+
+      {/* Dynamic Ambient Background Aura & Sonar Rings */}
       <div className="ambient-orb orb-primary" style={{ background: theme.primary }} />
       <div className="ambient-orb orb-secondary" style={{ background: theme.secondary }} />
+      <div className="bg-echo-rings" aria-hidden="true">
+        <span className="echo-ring ring-1" />
+        <span className="echo-ring ring-2" />
+      </div>
 
       {themeToast && (
         <div
