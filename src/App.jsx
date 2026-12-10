@@ -103,7 +103,11 @@ export default function App() {
         '--theme-primary': theme.primary,
         '--theme-secondary': theme.secondary,
         '--theme-accent': theme.accent,
-        '--theme-glow': theme.glow
+        '--theme-glow': theme.glow,
+        '--card-bg': theme.cardBg,
+        '--grid-bg': theme.gridBg,
+        '--modal-bg': theme.modalBg,
+        '--backdrop-bg': theme.backdropBg
       }}
     >
       {/* Dynamic Ambient Background Aura */}

@@ -24,15 +24,19 @@ const TILE_FREQUENCIES = [
 export const GAME_MODES = ['sequence', 'reverse', 'matrix', 'match'];
 
 export const THEMES = {
-  cyberpunk: {
-    id: 'cyberpunk',
-    name: 'Midnight Nebula',
-    primary: '#a78bfa',
-    secondary: '#22d3ee',
-    accent: '#fb7185',
-    glow: 'rgba(167, 139, 250, 0.45)',
+  ocean: {
+    id: 'ocean',
+    name: 'Sapphire Teal',
+    primary: '#06b6d4',
+    secondary: '#38bdf8',
+    accent: '#f59e0b',
+    glow: 'rgba(6, 182, 212, 0.45)',
+    cardBg: 'rgba(10, 42, 66, 0.72)',
+    gridBg: 'rgba(7, 31, 51, 0.62)',
+    modalBg: 'rgba(8, 35, 56, 0.96)',
+    backdropBg: 'rgba(4, 20, 34, 0.84)',
     bgGradient:
-      'radial-gradient(ellipse at 16% 12%, rgba(124, 58, 237, 0.38) 0%, transparent 50%), radial-gradient(ellipse at 86% 85%, rgba(6, 182, 212, 0.3) 0%, transparent 52%), radial-gradient(circle at 50% 45%, #1c1642 0%, #0f102b 55%, #070718 100%)'
+      'radial-gradient(ellipse at 18% 12%, rgba(14, 165, 233, 0.36) 0%, transparent 52%), radial-gradient(ellipse at 84% 86%, rgba(20, 184, 166, 0.32) 0%, transparent 54%), linear-gradient(155deg, #0d3b56 0%, #072338 50%, #041423 100%)'
   },
   aurora: {
     id: 'aurora',
@@ -41,8 +45,26 @@ export const THEMES = {
     secondary: '#818cf8',
     accent: '#f472b6',
     glow: 'rgba(52, 211, 153, 0.42)',
+    cardBg: 'rgba(11, 39, 48, 0.72)',
+    gridBg: 'rgba(8, 29, 38, 0.62)',
+    modalBg: 'rgba(9, 32, 42, 0.96)',
+    backdropBg: 'rgba(4, 15, 22, 0.85)',
     bgGradient:
-      'radial-gradient(ellipse at 20% 15%, rgba(16, 185, 129, 0.34) 0%, transparent 52%), radial-gradient(ellipse at 85% 80%, rgba(99, 102, 241, 0.3) 0%, transparent 52%), radial-gradient(circle at 50% 45%, #0e2c33 0%, #081c29 55%, #040d17 100%)'
+      'radial-gradient(ellipse at 20% 15%, rgba(16, 185, 129, 0.34) 0%, transparent 52%), radial-gradient(ellipse at 85% 80%, rgba(99, 102, 241, 0.3) 0%, transparent 52%), linear-gradient(155deg, #0f363c 0%, #081e2b 55%, #040e18 100%)'
+  },
+  cyberpunk: {
+    id: 'cyberpunk',
+    name: 'Midnight Nebula',
+    primary: '#a78bfa',
+    secondary: '#22d3ee',
+    accent: '#fb7185',
+    glow: 'rgba(167, 139, 250, 0.45)',
+    cardBg: 'rgba(22, 18, 52, 0.72)',
+    gridBg: 'rgba(16, 13, 40, 0.62)',
+    modalBg: 'rgba(20, 16, 48, 0.96)',
+    backdropBg: 'rgba(8, 6, 22, 0.85)',
+    bgGradient:
+      'radial-gradient(ellipse at 16% 12%, rgba(124, 58, 237, 0.38) 0%, transparent 50%), radial-gradient(ellipse at 86% 85%, rgba(6, 182, 212, 0.3) 0%, transparent 52%), linear-gradient(155deg, #1f174a 0%, #10102e 55%, #070718 100%)'
   },
   synthwave: {
     id: 'synthwave',
@@ -51,8 +73,12 @@ export const THEMES = {
     secondary: '#f472b6',
     accent: '#a78bfa',
     glow: 'rgba(251, 191, 36, 0.42)',
+    cardBg: 'rgba(42, 17, 48, 0.72)',
+    gridBg: 'rgba(30, 12, 36, 0.62)',
+    modalBg: 'rgba(36, 14, 42, 0.96)',
+    backdropBg: 'rgba(14, 5, 20, 0.85)',
     bgGradient:
-      'radial-gradient(ellipse at 18% 14%, rgba(236, 72, 153, 0.34) 0%, transparent 50%), radial-gradient(ellipse at 84% 84%, rgba(245, 158, 11, 0.28) 0%, transparent 52%), radial-gradient(circle at 50% 45%, #2f1436 0%, #1b0b28 55%, #0c0416 100%)'
+      'radial-gradient(ellipse at 18% 14%, rgba(236, 72, 153, 0.34) 0%, transparent 50%), radial-gradient(ellipse at 84% 84%, rgba(245, 158, 11, 0.28) 0%, transparent 52%), linear-gradient(155deg, #35163d 0%, #1d0c2b 55%, #0c0416 100%)'
   },
   matrix: {
     id: 'matrix',
@@ -61,8 +87,12 @@ export const THEMES = {
     secondary: '#2dd4bf',
     accent: '#a3e635',
     glow: 'rgba(74, 222, 128, 0.42)',
+    cardBg: 'rgba(9, 40, 26, 0.72)',
+    gridBg: 'rgba(6, 29, 19, 0.62)',
+    modalBg: 'rgba(8, 34, 22, 0.96)',
+    backdropBg: 'rgba(3, 14, 9, 0.85)',
     bgGradient:
-      'radial-gradient(ellipse at 18% 15%, rgba(34, 197, 94, 0.32) 0%, transparent 50%), radial-gradient(ellipse at 82% 85%, rgba(20, 184, 166, 0.28) 0%, transparent 52%), radial-gradient(circle at 50% 45%, #0b2e1d 0%, #051c14 55%, #020d0a 100%)'
+      'radial-gradient(ellipse at 18% 15%, rgba(34, 197, 94, 0.32) 0%, transparent 50%), radial-gradient(ellipse at 82% 85%, rgba(20, 184, 166, 0.28) 0%, transparent 52%), linear-gradient(155deg, #0d3622 0%, #061f15 55%, #020d0a 100%)'
   },
   crimson: {
     id: 'crimson',
@@ -71,18 +101,12 @@ export const THEMES = {
     secondary: '#fb923c',
     accent: '#c084fc',
     glow: 'rgba(251, 113, 133, 0.42)',
+    cardBg: 'rgba(46, 16, 33, 0.72)',
+    gridBg: 'rgba(33, 11, 24, 0.62)',
+    modalBg: 'rgba(40, 14, 29, 0.96)',
+    backdropBg: 'rgba(15, 4, 12, 0.85)',
     bgGradient:
-      'radial-gradient(ellipse at 20% 14%, rgba(244, 63, 94, 0.35) 0%, transparent 50%), radial-gradient(ellipse at 84% 84%, rgba(168, 85, 247, 0.28) 0%, transparent 52%), radial-gradient(circle at 50% 45%, #341326 0%, #1e0a1a 55%, #0c040c 100%)'
-  },
-  arctic: {
-    id: 'arctic',
-    name: 'Deep Sapphire',
-    primary: '#38bdf8',
-    secondary: '#818cf8',
-    accent: '#2dd4bf',
-    glow: 'rgba(56, 189, 248, 0.45)',
-    bgGradient:
-      'radial-gradient(ellipse at 18% 14%, rgba(56, 189, 248, 0.34) 0%, transparent 50%), radial-gradient(ellipse at 85% 82%, rgba(99, 102, 241, 0.32) 0%, transparent 52%), radial-gradient(circle at 50% 45%, #0f294a 0%, #091a33 55%, #040b1a 100%)'
+      'radial-gradient(ellipse at 20% 14%, rgba(244, 63, 94, 0.35) 0%, transparent 50%), radial-gradient(ellipse at 84% 84%, rgba(168, 85, 247, 0.28) 0%, transparent 52%), linear-gradient(155deg, #3c152b 0%, #210b1c 55%, #0c040c 100%)'
   }
 };
 
@@ -162,8 +186,8 @@ export function useMemoryGame() {
   });
   const [soundEnabled, setSoundEnabled] = useState(() => localStorage.getItem('echomind_sound') !== 'false');
   const [themeKey, setThemeKey] = useState(() => {
-    const saved = localStorage.getItem('echomind_theme');
-    return saved && THEMES[saved] ? saved : 'cyberpunk';
+    const saved = localStorage.getItem('echomind_theme_v2');
+    return saved && THEMES[saved] ? saved : 'ocean';
   });
   const [themeToast, setThemeToast] = useState(null);
 
@@ -269,7 +293,7 @@ export function useMemoryGame() {
   }, [soundEnabled]);
 
   useEffect(() => {
-    localStorage.setItem('echomind_theme', themeKey);
+    localStorage.setItem('echomind_theme_v2', themeKey);
   }, [themeKey]);
 
   useEffect(() => {
@@ -983,7 +1007,7 @@ export function useMemoryGame() {
     setDifficulty,
     soundEnabled,
     setSoundEnabled,
-    theme: THEMES[themeKey] || THEMES.cyberpunk,
+    theme: THEMES[themeKey] || THEMES.ocean,
     themeKey,
     themeToast,
     cycleTheme,

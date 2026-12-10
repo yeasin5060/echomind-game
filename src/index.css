@@ -8,10 +8,13 @@
   --font-mono: 'Space Grotesk', ui-monospace, Consolas, monospace;
 
   /* Baseline Palette */
-  --bg-dark: #070718;
-  --card-bg: rgba(15, 16, 40, 0.68);
-  --card-border: rgba(255, 255, 255, 0.11);
-  --card-border-hover: rgba(255, 255, 255, 0.24);
+  --bg-dark: #041423;
+  --card-bg: rgba(10, 42, 66, 0.72);
+  --grid-bg: rgba(7, 31, 51, 0.62);
+  --modal-bg: rgba(8, 35, 56, 0.96);
+  --backdrop-bg: rgba(4, 20, 34, 0.84);
+  --card-border: rgba(255, 255, 255, 0.12);
+  --card-border-hover: rgba(255, 255, 255, 0.25);
 
   --text-primary: #f8fafc;
   --text-secondary: #94a3b8;
@@ -484,7 +487,7 @@ button {
   height: min(88vw, 42vh, 380px);
   aspect-ratio: 1 / 1;
   margin: 0 auto;
-  background: rgba(14, 10, 28, 0.45);
+  background: var(--grid-bg);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   border: 1px solid var(--card-border);
@@ -845,7 +848,7 @@ button {
   position: fixed;
   inset: 0;
   z-index: 50;
-  background: rgba(5, 3, 10, 0.85);
+  background: var(--backdrop-bg);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   display: flex;
@@ -888,7 +891,7 @@ button {
 }
 
 .overlay-modal {
-  background: rgba(22, 16, 42, 0.96);
+  background: var(--modal-bg);
   border: 1px solid var(--card-border-hover);
   border-radius: var(--radius-lg);
   padding: clamp(14px, 3.5vw, 22px);
