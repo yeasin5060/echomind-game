@@ -24,6 +24,20 @@ const TILE_FREQUENCIES = [
 export const GAME_MODES = ['sequence', 'reverse', 'matrix', 'match'];
 
 export const THEMES = {
+  studio: {
+    id: 'studio',
+    name: 'Executive Slate',
+    primary: '#38bdf8',
+    secondary: '#818cf8',
+    accent: '#f59e0b',
+    glow: 'rgba(56, 189, 248, 0.42)',
+    cardBg: 'rgba(30, 41, 59, 0.78)',
+    gridBg: 'rgba(21, 31, 48, 0.72)',
+    modalBg: 'rgba(23, 33, 52, 0.97)',
+    backdropBg: 'rgba(15, 23, 42, 0.82)',
+    bgGradient:
+      'radial-gradient(ellipse at 15% 10%, rgba(56, 189, 248, 0.28) 0%, transparent 48%), radial-gradient(ellipse at 85% 85%, rgba(99, 102, 241, 0.28) 0%, transparent 50%), linear-gradient(155deg, #24324d 0%, #172238 52%, #0f172a 100%)'
+  },
   ocean: {
     id: 'ocean',
     name: 'Sapphire Teal',
@@ -186,8 +200,8 @@ export function useMemoryGame() {
   });
   const [soundEnabled, setSoundEnabled] = useState(() => localStorage.getItem('echomind_sound') !== 'false');
   const [themeKey, setThemeKey] = useState(() => {
-    const saved = localStorage.getItem('echomind_theme_v2');
-    return saved && THEMES[saved] ? saved : 'ocean';
+    const saved = localStorage.getItem('echomind_theme_v3');
+    return saved && THEMES[saved] ? saved : 'studio';
   });
   const [themeToast, setThemeToast] = useState(null);
 
@@ -293,7 +307,7 @@ export function useMemoryGame() {
   }, [soundEnabled]);
 
   useEffect(() => {
-    localStorage.setItem('echomind_theme_v2', themeKey);
+    localStorage.setItem('echomind_theme_v3', themeKey);
   }, [themeKey]);
 
   useEffect(() => {
@@ -1007,7 +1021,7 @@ export function useMemoryGame() {
     setDifficulty,
     soundEnabled,
     setSoundEnabled,
-    theme: THEMES[themeKey] || THEMES.ocean,
+    theme: THEMES[themeKey] || THEMES.studio,
     themeKey,
     themeToast,
     cycleTheme,

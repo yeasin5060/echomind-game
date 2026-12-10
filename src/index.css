@@ -8,22 +8,22 @@
   --font-mono: 'Space Grotesk', ui-monospace, Consolas, monospace;
 
   /* Baseline Palette */
-  --bg-dark: #041423;
-  --card-bg: rgba(10, 42, 66, 0.72);
-  --grid-bg: rgba(7, 31, 51, 0.62);
-  --modal-bg: rgba(8, 35, 56, 0.96);
-  --backdrop-bg: rgba(4, 20, 34, 0.84);
-  --card-border: rgba(255, 255, 255, 0.12);
-  --card-border-hover: rgba(255, 255, 255, 0.25);
+  --bg-dark: #0f172a;
+  --card-bg: rgba(30, 41, 59, 0.78);
+  --grid-bg: rgba(21, 31, 48, 0.72);
+  --modal-bg: rgba(23, 33, 52, 0.97);
+  --backdrop-bg: rgba(15, 23, 42, 0.82);
+  --card-border: rgba(148, 163, 184, 0.2);
+  --card-border-hover: rgba(148, 163, 184, 0.38);
 
   --text-primary: #f8fafc;
-  --text-secondary: #94a3b8;
-  --text-muted: #64748b;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
 
-  --theme-primary: #8b5cf6;
-  --theme-secondary: #06b6d4;
-  --theme-accent: #f43f5e;
-  --theme-glow: rgba(139, 92, 246, 0.4);
+  --theme-primary: #38bdf8;
+  --theme-secondary: #818cf8;
+  --theme-accent: #f59e0b;
+  --theme-glow: rgba(56, 189, 248, 0.42);
 
   --radius-sm: 8px;
   --radius-md: 12px;
