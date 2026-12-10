@@ -217,6 +217,7 @@ export function useMemoryGame() {
   const [lives, setLives] = useState(3);
   const [hintAvailable, setHintAvailable] = useState(true);
   const [mistakeFlash, setMistakeFlash] = useState(false);
+  const [scorePopup, setScorePopup] = useState(null);
 
   // Active highlighted tile(s)
   const [activeTiles, setActiveTiles] = useState([]);
@@ -428,12 +429,18 @@ export function useMemoryGame() {
     scoreRef.current = nextScore;
     setScore(nextScore);
 
+    const popupId = Date.now() + Math.random();
+    setScorePopup({ id: popupId, points });
+    scheduleTimeout(() => {
+      setScorePopup((cur) => (cur && cur.id === popupId ? null : cur));
+    }, 950);
+
     setHighScores((prev) => {
       if (nextScore <= (prev[mode] || 0)) return prev;
       localStorage.setItem(`echomind_highscore_${mode}`, nextScore.toString());
       return { ...prev, [mode]: nextScore };
     });
-  }, [mode]);
+  }, [mode, scheduleTimeout]);
 
   const recordRoundInCareer = useCallback((clearedLevel) => {
     setCareer((prev) => {
@@ -1041,6 +1048,7 @@ export function useMemoryGame() {
     lives,
     hintAvailable,
     mistakeFlash,
+    scorePopup,
     stats,
     roundProgress,
     totalTiles,

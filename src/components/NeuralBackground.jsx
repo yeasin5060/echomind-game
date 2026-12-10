@@ -32,6 +32,9 @@ export default function NeuralBackground({
     mistakeFlash
   });
   const ripplesRef = useRef([]);
+  const sparksRef = useRef([]);
+  const signalsRef = useRef([]);
+  const pointerRef = useRef({ x: -999, y: -999, active: false });
   const prevStatusRef = useRef(status);
   const prevActiveKeyRef = useRef('');
 
@@ -39,55 +42,90 @@ export default function NeuralBackground({
     stateRef.current = { theme, status, streak, multiplier, gridSize, mistakeFlash };
   }, [theme, status, streak, multiplier, gridSize, mistakeFlash]);
 
-  // Spawn center echo wave on round success or mistake
+  // Burst ripples & 24 celebratory starlight sparks on round success
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
     const w = window.innerWidth;
     const h = window.innerHeight;
+    const cx = w * 0.5;
+    const cy = h * 0.5;
 
     if (status === 'roundSuccess' && prevStatusRef.current !== 'roundSuccess') {
-      ripplesRef.current.push({
-        x: w * 0.5,
-        y: h * 0.5,
-        radius: 20,
-        maxRadius: Math.max(w, h) * 0.65,
-        speed: 8,
-        alpha: 0.65,
-        color: theme.secondary,
-        lineWidth: 2.5
-      });
-      ripplesRef.current.push({
-        x: w * 0.5,
-        y: h * 0.5,
-        radius: 5,
-        maxRadius: Math.max(w, h) * 0.5,
-        speed: 6,
-        alpha: 0.45,
-        color: theme.primary,
-        lineWidth: 2
-      });
+      ripplesRef.current.push(
+        {
+          x: cx,
+          y: cy,
+          radius: 18,
+          maxRadius: Math.max(w, h) * 0.72,
+          speed: 9,
+          alpha: 0.72,
+          color: theme.secondary,
+          lineWidth: 2.5
+        },
+        {
+          x: cx,
+          y: cy,
+          radius: 4,
+          maxRadius: Math.max(w, h) * 0.55,
+          speed: 6.5,
+          alpha: 0.52,
+          color: theme.primary,
+          lineWidth: 2
+        }
+      );
+
+      const palette = [theme.primary, theme.secondary, theme.accent];
+      for (let i = 0; i < 24; i++) {
+        const angle = (Math.PI * 2 * i) / 24 + (Math.random() - 0.5) * 0.2;
+        const speed = 2.4 + Math.random() * 3.8;
+        sparksRef.current.push({
+          x: cx,
+          y: cy,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          size: 1.8 + Math.random() * 2.2,
+          alpha: 0.9,
+          decay: 0.96,
+          color: palette[i % palette.length]
+        });
+      }
     }
     prevStatusRef.current = status;
-  }, [status, theme.primary, theme.secondary]);
+  }, [status, theme.primary, theme.secondary, theme.accent]);
 
+  // Disruption shockwave & red scatter sparks on mistake
   useEffect(() => {
     if (!mistakeFlash) return;
-    const w = window.innerWidth;
-    const h = window.innerHeight;
+    const cx = window.innerWidth * 0.5;
+    const cy = window.innerHeight * 0.5;
+
     ripplesRef.current.push({
-      x: w * 0.5,
-      y: h * 0.5,
-      radius: 24,
-      maxRadius: Math.max(w, h) * 0.55,
-      speed: 9,
-      alpha: 0.6,
+      x: cx,
+      y: cy,
+      radius: 22,
+      maxRadius: Math.max(window.innerWidth, window.innerHeight) * 0.6,
+      speed: 9.5,
+      alpha: 0.65,
       color: '#ef4444',
-      lineWidth: 2.5
+      lineWidth: 2.6
     });
+
+    for (let i = 0; i < 14; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 2 + Math.random() * 3.4;
+      sparksRef.current.push({
+        x: cx,
+        y: cy,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        size: 1.6 + Math.random() * 2,
+        alpha: 0.85,
+        decay: 0.94,
+        color: '#ef4444'
+      });
+    }
   }, [mistakeFlash]);
 
-  // Spawn subtle echo pulse aligned with activated tile position
+  // Echo ripple + micro-sparks aligned with activated tile position
   useEffect(() => {
     const key = activeTiles?.join(',') || '';
     if (!key || key === prevActiveKeyRef.current) {
@@ -106,19 +144,36 @@ export default function NeuralBackground({
       const row = Math.floor(tileIndex / cols);
       const normX = cols > 1 ? col / (cols - 1) - 0.5 : 0;
       const normY = cols > 1 ? row / (cols - 1) - 0.5 : 0;
+      const px = w * 0.5 + normX * boardSpread;
+      const py = h * 0.5 + normY * boardSpread;
 
       ripplesRef.current.push({
-        x: w * 0.5 + normX * boardSpread,
-        y: h * 0.5 + normY * boardSpread,
-        radius: 14,
-        maxRadius: 170,
-        speed: 3.8,
-        alpha: 0.42,
+        x: px,
+        y: py,
+        radius: 12,
+        maxRadius: 190,
+        speed: 4.2,
+        alpha: 0.48,
         color: theme.primary,
-        lineWidth: 1.6
+        lineWidth: 1.8
       });
+
+      for (let s = 0; s < 5; s++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 1.2 + Math.random() * 2.2;
+        sparksRef.current.push({
+          x: px,
+          y: py,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          size: 1.3 + Math.random() * 1.6,
+          alpha: 0.78,
+          decay: 0.94,
+          color: s % 2 === 0 ? theme.secondary : theme.primary
+        });
+      }
     });
-  }, [activeTiles, gridSize, theme.primary]);
+  }, [activeTiles, gridSize, theme.primary, theme.secondary]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -145,22 +200,32 @@ export default function NeuralBackground({
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
 
+    const onPointerMove = (e) => {
+      pointerRef.current = { x: e.clientX, y: e.clientY, active: true };
+    };
+    const onPointerLeave = () => {
+      pointerRef.current.active = false;
+    };
+
     resize();
     window.addEventListener('resize', resize);
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
+    window.addEventListener('pointerleave', onPointerLeave);
 
-    const nodeCount = Math.min(46, Math.max(24, Math.floor((width * height) / 26000)));
+    const nodeCount = Math.min(54, Math.max(28, Math.floor((width * height) / 22000)));
     const nodes = Array.from({ length: nodeCount }, (_, i) => ({
       x: Math.random() * width,
       y: Math.random() * height,
-      vx: (Math.random() - 0.5) * 0.45,
-      vy: (Math.random() - 0.5) * 0.45,
-      baseRadius: 1.6 + Math.random() * 2.1,
+      vx: (Math.random() - 0.5) * 0.48,
+      vy: (Math.random() - 0.5) * 0.48,
+      baseRadius: 1.6 + Math.random() * 2.2,
       phase: Math.random() * Math.PI * 2,
-      isAccent: i % 4 === 0
+      isAccent: i % 3 === 0
     }));
 
     let animId = 0;
     let time = 0;
+    let frameCount = 0;
 
     const render = () => {
       const {
@@ -172,26 +237,76 @@ export default function NeuralBackground({
       } = stateRef.current;
 
       time += 0.016;
+      frameCount += 1;
       ctx.clearRect(0, 0, width, height);
 
-      // Speed scales gently with game state & streak multiplier
-      let speedFactor = 0.75;
-      if (curStatus === 'countdown') speedFactor = 1.4;
-      else if (curStatus === 'demonstrating') speedFactor = 1.25;
-      else if (curStatus === 'userTurn') speedFactor = 1.1 + Math.min(1.1, curStreak * 0.06);
-      else if (curStatus === 'roundSuccess') speedFactor = 2.0;
-      else if (curStatus === 'paused') speedFactor = 0.2;
+      let speedFactor = 0.8;
+      if (curStatus === 'countdown') speedFactor = 1.5;
+      else if (curStatus === 'demonstrating') speedFactor = 1.35;
+      else if (curStatus === 'userTurn') speedFactor = 1.15 + Math.min(1.2, curStreak * 0.065);
+      else if (curStatus === 'roundSuccess') speedFactor = 2.2;
+      else if (curStatus === 'paused') speedFactor = 0.18;
 
       if (prefersReducedMotion) speedFactor = 0.15;
 
-      const linkDistance = Math.min(165, Math.max(115, width * 0.16));
+      const linkDistance = Math.min(175, Math.max(120, width * 0.17));
+      const ptr = pointerRef.current;
 
-      // Update & draw neural nodes
+      // Subtle interactive pointer aura
+      if (ptr.active && !prefersReducedMotion) {
+        const grad = ctx.createRadialGradient(ptr.x, ptr.y, 0, ptr.x, ptr.y, 150);
+        grad.addColorStop(0, hexToRgba(curTheme.primary, 0.14));
+        grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(ptr.x, ptr.y, 150, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Rotating segmented neural mandala around board center
+      if (!prefersReducedMotion) {
+        const cx = width * 0.5;
+        const cy = height * 0.5;
+        const ringBase = Math.min(width, height) * 0.34;
+        const ringAlpha = curStatus === 'userTurn' || curStatus === 'demonstrating' ? 0.14 : 0.08;
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(time * (curStatus === 'roundSuccess' ? 0.55 : 0.14));
+        ctx.setLineDash([16, 22, 6, 22]);
+        ctx.beginPath();
+        ctx.strokeStyle = hexToRgba(curTheme.primary, ringAlpha);
+        ctx.lineWidth = 1.25;
+        ctx.arc(0, 0, ringBase, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.rotate(-time * 0.24);
+        ctx.setLineDash([10, 26]);
+        ctx.beginPath();
+        ctx.strokeStyle = hexToRgba(curTheme.secondary, ringAlpha * 0.9);
+        ctx.lineWidth = 1;
+        ctx.arc(0, 0, ringBase * 1.18, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Update nodes (with subtle pointer repulsion)
       for (let i = 0; i < nodes.length; i++) {
         const n = nodes[i];
         n.x += n.vx * speedFactor;
         n.y += n.vy * speedFactor;
-        n.phase += 0.03 * speedFactor;
+        n.phase += 0.032 * speedFactor;
+
+        if (ptr.active && !prefersReducedMotion) {
+          const pdx = n.x - ptr.x;
+          const pdy = n.y - ptr.y;
+          const pdist = Math.hypot(pdx, pdy);
+          if (pdist > 1 && pdist < 130) {
+            const push = ((130 - pdist) / 130) * 0.45;
+            n.x += (pdx / pdist) * push;
+            n.y += (pdy / pdist) * push;
+          }
+        }
 
         if (n.x < -20) n.x = width + 20;
         if (n.x > width + 20) n.x = -20;
@@ -199,7 +314,15 @@ export default function NeuralBackground({
         if (n.y > height + 20) n.y = -20;
       }
 
-      // Draw synapse connections
+      // Draw synapse edges & occasionally spawn data-packet signals along edges
+      const spawnInterval = Math.max(8, 26 - curMult * 4);
+      const shouldSpawnSignal =
+        !prefersReducedMotion &&
+        curStatus !== 'paused' &&
+        frameCount % spawnInterval === 0 &&
+        signalsRef.current.length < 18;
+      let spawnedThisFrame = false;
+
       for (let i = 0; i < nodes.length; i++) {
         const a = nodes[i];
         for (let j = i + 1; j < nodes.length; j++) {
@@ -210,10 +333,10 @@ export default function NeuralBackground({
 
           if (dist < linkDistance) {
             const strength = 1 - dist / linkDistance;
-            const baseOpacity = curStatus === 'userTurn' ? 0.22 : 0.14;
-            const boost = Math.min(0.12, (curMult - 1) * 0.04);
+            const baseOpacity = curStatus === 'userTurn' ? 0.24 : 0.15;
+            const boost = Math.min(0.14, (curMult - 1) * 0.045);
             const lineColor = curMistake
-              ? `rgba(239, 68, 68, ${strength * 0.28})`
+              ? `rgba(239, 68, 68, ${strength * 0.3})`
               : hexToRgba(a.isAccent ? curTheme.secondary : curTheme.primary, strength * (baseOpacity + boost));
 
             ctx.beginPath();
@@ -222,8 +345,47 @@ export default function NeuralBackground({
             ctx.moveTo(a.x, a.y);
             ctx.lineTo(b.x, b.y);
             ctx.stroke();
+
+            if (shouldSpawnSignal && !spawnedThisFrame && Math.random() < 0.08) {
+              spawnedThisFrame = true;
+              signalsRef.current.push({
+                fromIdx: i,
+                toIdx: j,
+                t: 0,
+                speed: 0.025 + Math.random() * 0.025,
+                color: a.isAccent ? curTheme.secondary : curTheme.primary
+              });
+            }
           }
         }
+      }
+
+      // Render synapse signal packets
+      if (signalsRef.current.length > 0) {
+        const activeSignals = [];
+        for (let i = 0; i < signalsRef.current.length; i++) {
+          const sig = signalsRef.current[i];
+          sig.t += sig.speed * speedFactor;
+          if (sig.t < 1) {
+            const a = nodes[sig.fromIdx];
+            const b = nodes[sig.toIdx];
+            const sx = a.x + (b.x - a.x) * sig.t;
+            const sy = a.y + (b.y - a.y) * sig.t;
+
+            ctx.beginPath();
+            ctx.fillStyle = hexToRgba(sig.color, 0.85);
+            ctx.arc(sx, sy, 2.2, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.fillStyle = hexToRgba(sig.color, 0.25);
+            ctx.arc(sx, sy, 5.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            activeSignals.push(sig);
+          }
+        }
+        signalsRef.current = activeSignals;
       }
 
       // Draw glowing nodes
@@ -237,9 +399,31 @@ export default function NeuralBackground({
             : curTheme.primary;
 
         ctx.beginPath();
-        ctx.fillStyle = hexToRgba(nodeColor, 0.32 * pulse + 0.14);
-        ctx.arc(n.x, n.y, n.baseRadius * (0.9 + pulse * 0.3), 0, Math.PI * 2);
+        ctx.fillStyle = hexToRgba(nodeColor, 0.36 * pulse + 0.16);
+        ctx.arc(n.x, n.y, n.baseRadius * (0.9 + pulse * 0.35), 0, Math.PI * 2);
         ctx.fill();
+      }
+
+      // Draw spark bursts
+      if (sparksRef.current.length > 0) {
+        const nextSparks = [];
+        for (let i = 0; i < sparksRef.current.length; i++) {
+          const sp = sparksRef.current[i];
+          sp.x += sp.vx;
+          sp.y += sp.vy;
+          sp.vx *= 0.97;
+          sp.vy *= 0.97;
+          sp.alpha *= sp.decay;
+
+          if (sp.alpha > 0.03) {
+            ctx.beginPath();
+            ctx.fillStyle = hexToRgba(sp.color, sp.alpha);
+            ctx.arc(sp.x, sp.y, sp.size, 0, Math.PI * 2);
+            ctx.fill();
+            nextSparks.push(sp);
+          }
+        }
+        sparksRef.current = nextSparks.slice(-70);
       }
 
       // Draw reactive echo ripples
@@ -248,7 +432,7 @@ export default function NeuralBackground({
         for (let i = 0; i < ripplesRef.current.length; i++) {
           const r = ripplesRef.current[i];
           r.radius += r.speed;
-          r.alpha *= 0.965;
+          r.alpha *= 0.964;
 
           if (r.radius < r.maxRadius && r.alpha > 0.015) {
             ctx.beginPath();
@@ -259,7 +443,7 @@ export default function NeuralBackground({
             nextRipples.push(r);
           }
         }
-        ripplesRef.current = nextRipples.slice(-18);
+        ripplesRef.current = nextRipples.slice(-22);
       }
 
       animId = window.requestAnimationFrame(render);
@@ -270,6 +454,8 @@ export default function NeuralBackground({
     return () => {
       window.cancelAnimationFrame(animId);
       window.removeEventListener('resize', resize);
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerleave', onPointerLeave);
     };
   }, []);
 

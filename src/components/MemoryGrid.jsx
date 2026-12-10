@@ -83,7 +83,7 @@ export default function MemoryGrid({
   if (mode === 'match' && cards && cards.length === totalTiles) {
     return (
       <div
-        className={`memory-grid grid-${gridSize}x${gridSize} match-grid`}
+        className={`memory-grid grid-${gridSize}x${gridSize} match-grid grid-status-${status}`}
         style={{
           '--grid-cols': gridSize,
           '--theme-primary': theme.primary
@@ -138,7 +138,7 @@ export default function MemoryGrid({
   // Render Sequence, Reverse & Matrix Modes
   return (
     <div
-      className={`memory-grid grid-${gridSize}x${gridSize}`}
+      className={`memory-grid grid-${gridSize}x${gridSize} grid-status-${status}`}
       style={{
         '--grid-cols': gridSize,
         '--theme-primary': theme.primary

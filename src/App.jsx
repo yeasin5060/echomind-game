@@ -35,6 +35,7 @@ export default function App() {
     lives,
     hintAvailable,
     mistakeFlash,
+    scorePopup,
     stats,
     roundProgress,
     activeTiles,
@@ -165,6 +166,7 @@ export default function App() {
           mode={mode}
           difficulty={difficulty}
           roundProgress={roundProgress}
+          scorePopup={scorePopup}
         />
 
         <section className="grid-section" aria-label="Memory Game Board">

@@ -11,7 +11,8 @@ export default function GameStats({
   theme,
   mode,
   difficulty,
-  roundProgress
+  roundProgress,
+  scorePopup
 }) {
   const getStatusText = () => {
     switch (status) {
@@ -121,12 +122,23 @@ export default function GameStats({
 
       {/* 4-Item Compact Stats Bar */}
       <div className="stats-grid">
-        <div className="stat-card">
+        <div className="stat-card score-stat-card">
+          {scorePopup && (
+            <span
+              key={scorePopup.id}
+              className="floating-score-pill"
+              style={{ color: theme.secondary, textShadow: `0 0 12px ${theme.glow}` }}
+            >
+              +{scorePopup.points}
+            </span>
+          )}
           <div className="stat-top">
             <Target size={13} color={theme.primary} />
             <span className="stat-name">Score</span>
           </div>
-          <div className="stat-value primary-val">{score.toLocaleString()}</div>
+          <div key={score} className="stat-value primary-val stat-pop">
+            {score.toLocaleString()}
+          </div>
         </div>
 
         <div className="stat-card">
@@ -142,7 +154,7 @@ export default function GameStats({
             <Layers size={13} color={theme.secondary} />
             <span className="stat-name">Level</span>
           </div>
-          <div className="stat-value level-val" style={{ color: theme.secondary }}>
+          <div key={level} className="stat-value level-val stat-pop" style={{ color: theme.secondary }}>
             {level}
           </div>
         </div>
@@ -152,7 +164,11 @@ export default function GameStats({
             <Flame size={13} color="#f97316" />
             <span className="stat-name">Streak</span>
           </div>
-          <div className="stat-value streak-val" style={{ color: streak > 2 ? '#f97316' : 'inherit' }}>
+          <div
+            key={streak}
+            className={`stat-value streak-val ${streak > 0 ? 'stat-pop' : ''}`}
+            style={{ color: streak > 2 ? '#f97316' : 'inherit' }}
+          >
             {streak}
           </div>
         </div>

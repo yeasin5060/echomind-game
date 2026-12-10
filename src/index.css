@@ -498,6 +498,7 @@ button {
 }
 
 .stat-card {
+  position: relative;
   background: var(--card-bg);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
@@ -508,7 +509,35 @@ button {
   flex-direction: column;
   gap: 2px;
   min-width: 0;
-  transition: border-color var(--transition-fast);
+  transition: border-color var(--transition-fast), transform var(--transition-fast);
+}
+
+.floating-score-pill {
+  position: absolute;
+  top: -10px;
+  right: 6px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 800;
+  pointer-events: none;
+  z-index: 10;
+  animation: floatScoreUp 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes floatScoreUp {
+  0% { opacity: 0; transform: translateY(6px) scale(0.8); }
+  20% { opacity: 1; transform: translateY(-2px) scale(1.08); }
+  100% { opacity: 0; transform: translateY(-24px) scale(0.95); }
+}
+
+.stat-pop {
+  animation: statPop 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes statPop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.14); }
+  100% { transform: scale(1); }
 }
 
 .stat-top {
@@ -568,12 +597,29 @@ button {
   border-radius: var(--radius-lg);
   padding: clamp(6px, 1.8vw, 12px);
   box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45);
+  transition: border-color 0.3s ease, box-shadow 0.35s ease, transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.memory-grid.grid-status-userTurn {
+  border-color: color-mix(in srgb, var(--theme-primary) 42%, transparent);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.48), 0 0 24px color-mix(in srgb, var(--theme-primary) 18%, transparent);
+}
+
+.memory-grid.grid-status-demonstrating {
+  border-color: color-mix(in srgb, var(--theme-secondary) 48%, transparent);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.48), 0 0 28px color-mix(in srgb, var(--theme-secondary) 22%, transparent);
+}
+
+.memory-grid.grid-status-roundSuccess {
+  border-color: var(--theme-secondary);
+  transform: scale(1.022);
+  box-shadow: 0 0 42px color-mix(in srgb, var(--theme-secondary) 45%, transparent), 0 16px 36px rgba(0, 0, 0, 0.45);
 }
 
 .memory-tile {
   position: relative;
-  background: rgba(255, 255, 255, 0.035);
-  border: 1.5px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1.5px solid rgba(255, 255, 255, 0.09);
   border-radius: var(--radius-md);
   cursor: pointer;
   outline: none;
@@ -582,10 +628,46 @@ button {
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  transition: all var(--transition-fast);
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.2s ease;
   user-select: none;
   touch-action: manipulation;
   min-height: 0;
+}
+
+.memory-tile::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(125deg, transparent 30%, rgba(255, 255, 255, 0.16) 50%, transparent 70%);
+  transform: translateX(-130%);
+  transition: transform 0.55s ease;
+  pointer-events: none;
+}
+
+.memory-tile:not(:disabled):hover::after {
+  transform: translateX(130%);
+}
+
+.btn-primary {
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-primary::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 60%;
+  height: 100%;
+  background: linear-gradient(110deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+  animation: btnShimmer 3.2s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes btnShimmer {
+  0%, 60% { left: -100%; }
+  100% { left: 160%; }
 }
 
 .memory-tile:not(:disabled):hover {
