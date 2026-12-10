@@ -1,20 +1,49 @@
-import React from 'react';
-import { Trophy, RotateCcw, X, Target, Zap, Award, Flame, Play, Volume2, HelpCircle } from 'lucide-react';
+import { useState } from 'react';
+import {
+  Trophy,
+  RotateCcw,
+  X,
+  Target,
+  Zap,
+  Award,
+  Flame,
+  Play,
+  HelpCircle,
+  Home,
+  Sparkles,
+  Trash2
+} from 'lucide-react';
+import { getNeuralRank } from '../hooks/useMemoryGame';
+
+const MODE_LABELS = {
+  sequence: 'Sequence',
+  reverse: 'Reverse',
+  matrix: 'Matrix',
+  match: 'Pairs'
+};
 
 export default function GameOverlay({
   status,
   countdown,
   score,
   highScore,
+  highScores,
+  career,
   level,
   stats,
   mode,
   theme,
   onRestart,
   onResume,
+  onQuitToMenu,
+  onResetCareer,
   onCloseHelp,
-  showHelp
+  onCloseProfile,
+  showHelp,
+  showProfile
 }) {
+  const [confirmReset, setConfirmReset] = useState(false);
+
   const isNewRecord = score > 0 && score >= highScore;
   const accuracy = stats.totalClicks > 0
     ? Math.round((stats.correctClicks / stats.totalClicks) * 100)
@@ -23,14 +52,14 @@ export default function GameOverlay({
   // Render Help Modal
   if (showHelp) {
     return (
-      <div className="overlay-backdrop">
-        <div className="overlay-modal help-modal">
+      <div className="overlay-backdrop" onClick={onCloseHelp}>
+        <div className="overlay-modal help-modal" onClick={(e) => e.stopPropagation()}>
           <div className="modal-header">
             <div className="modal-title-row">
-              <HelpCircle size={22} color={theme.primary} />
+              <HelpCircle size={20} color={theme.primary} />
               <h2>How to Play EchoMind</h2>
             </div>
-            <button className="close-btn" onClick={onCloseHelp} aria-label="Close Help">
+            <button type="button" className="close-btn" onClick={onCloseHelp} aria-label="Close Help">
               <X size={20} />
             </button>
           </div>
@@ -39,31 +68,43 @@ export default function GameOverlay({
             <div className="help-section">
               <h3 style={{ color: theme.primary }}>1. Sequence Echo</h3>
               <p>
-                Observe the sequence of glowing sonic tiles. When your turn arrives, repeat the sequence in exact chronological order. Each successful round appends a new tile to the stream.
+                Observe the glowing sonic tiles and repeat them in exact chronological order. Every 3 levels restores your Replay hint.
               </p>
             </div>
 
             <div className="help-section">
-              <h3 style={{ color: theme.secondary }}>2. Spatial Matrix</h3>
+              <h3 style={{ color: '#f43f5e' }}>2. Reverse Echo</h3>
               <p>
-                A cluster of tiles flashes into existence for a split second. Memorize their spatial coordinates and tap all the target tiles without triggering error sectors.
+                Watch the sequence carefully, then tap the tiles in <strong>reverse order</strong> from last to first. Rewards +35% higher points!
               </p>
             </div>
 
             <div className="help-section">
-              <h3 style={{ color: theme.accent }}>3. Sensory Pairs</h3>
+              <h3 style={{ color: theme.secondary }}>3. Spatial Matrix</h3>
               <p>
-                Flip cards to match identical geometric symbols and audio chords. Clear all pairs in minimal turns to boost your memory score.
+                A cluster of tiles flashes briefly. Memorize their positions and tap all targets without triggering error tiles.
+              </p>
+            </div>
+
+            <div className="help-section">
+              <h3 style={{ color: '#f59e0b' }}>4. Pairs Match</h3>
+              <p>
+                Memorize the brief board reveal at round start, then match identical symbol pairs before your 3 hearts run out.
               </p>
             </div>
 
             <div className="help-section shortcut-section">
               <h4>Keyboard Shortcuts</h4>
               <div className="shortcut-tags">
-                <span className="kbd-badge">1 - 9</span>
-                <span className="kbd-desc">or</span>
-                <span className="kbd-badge">Q W E / A S D / Z X C</span>
-                <span className="kbd-desc">Direct tile triggers</span>
+                <span className="kbd-badge">1–9</span>
+                <span className="kbd-badge">QWE / ASD / ZXC</span>
+                <span className="kbd-desc">Tiles</span>
+                <span className="kbd-badge">H</span>
+                <span className="kbd-desc">Replay</span>
+                <span className="kbd-badge">P / Esc</span>
+                <span className="kbd-desc">Pause</span>
+                <span className="kbd-badge">Space</span>
+                <span className="kbd-desc">Start</span>
               </div>
             </div>
           </div>
@@ -74,8 +115,126 @@ export default function GameOverlay({
             onClick={onCloseHelp}
             style={{ background: theme.primary }}
           >
-            Got It, Let's Train!
+            Got It, Let&apos;s Train!
           </button>
+        </div>
+      </div>
+    );
+  }
+
+  // Render Career / Neural Profile Modal
+  if (showProfile) {
+    const { current: rank, next: nextRank } = getNeuralRank(career.totalScore);
+    const rankProgress = nextRank
+      ? Math.min(
+          100,
+          Math.round(
+            ((career.totalScore - rank.minScore) / (nextRank.minScore - rank.minScore)) * 100
+          )
+        )
+      : 100;
+
+    return (
+      <div className="overlay-backdrop" onClick={() => { setConfirmReset(false); onCloseProfile(); }}>
+        <div className="overlay-modal profile-modal" onClick={(e) => e.stopPropagation()}>
+          <div className="modal-header">
+            <div className="modal-title-row">
+              <Trophy size={20} color="#f59e0b" />
+              <h2>Neural Records</h2>
+            </div>
+            <button
+              type="button"
+              className="close-btn"
+              onClick={() => { setConfirmReset(false); onCloseProfile(); }}
+              aria-label="Close Records"
+            >
+              <X size={20} />
+            </button>
+          </div>
+
+          {/* Rank Spotlight */}
+          <div className="rank-card" style={{ borderColor: `${rank.color}55` }}>
+            <div className="rank-top">
+              <div className="rank-badge-row">
+                <Sparkles size={15} color={rank.color} />
+                <span className="rank-name" style={{ color: rank.color }}>{rank.name}</span>
+              </div>
+              <span className="rank-total">{career.totalScore.toLocaleString()} XP</span>
+            </div>
+            <div className="rank-progress-track">
+              <div
+                className="rank-progress-fill"
+                style={{ width: `${rankProgress}%`, background: rank.color }}
+              />
+            </div>
+            <div className="rank-sub">
+              {nextRank
+                ? `${(nextRank.minScore - career.totalScore).toLocaleString()} XP to ${nextRank.name}`
+                : 'Maximum Neural Rank Achieved!'}
+            </div>
+          </div>
+
+          {/* Per-Mode High Scores */}
+          <div className="mode-records-grid">
+            {Object.keys(MODE_LABELS).map((m) => (
+              <div key={m} className={`mode-record-card ${m === mode ? 'active-mode-record' : ''}`}>
+                <span className="mode-record-title">{MODE_LABELS[m]}</span>
+                <span className="mode-record-score" style={{ color: theme.primary }}>
+                  {(highScores?.[m] || 0).toLocaleString()}
+                </span>
+                <span className="mode-record-lvl">
+                  Best Lv. {career.bestLevels?.[m] || 0}
+                </span>
+              </div>
+            ))}
+          </div>
+
+          {/* Career Totals */}
+          <div className="modal-stats-matrix three-col">
+            <div className="mini-stat stacked">
+              <span className="mini-stat-label">Games</span>
+              <span className="mini-stat-val">{career.gamesPlayed}</span>
+            </div>
+            <div className="mini-stat stacked">
+              <span className="mini-stat-label">Rounds</span>
+              <span className="mini-stat-val">{career.totalRounds}</span>
+            </div>
+            <div className="mini-stat stacked">
+              <span className="mini-stat-label">Best Streak</span>
+              <span className="mini-stat-val">{career.bestStreak}</span>
+            </div>
+          </div>
+
+          <div className="modal-buttons">
+            {!confirmReset ? (
+              <button
+                type="button"
+                className="btn btn-secondary btn-danger-ghost"
+                onClick={() => setConfirmReset(true)}
+              >
+                <Trash2 size={14} /> Reset Records
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="btn btn-danger"
+                onClick={() => {
+                  onResetCareer();
+                  setConfirmReset(false);
+                }}
+              >
+                Confirm Wipe All?
+              </button>
+            )}
+            <button
+              type="button"
+              className="btn btn-primary"
+              style={{ background: theme.primary }}
+              onClick={() => { setConfirmReset(false); onCloseProfile(); }}
+            >
+              Done
+            </button>
+          </div>
         </div>
       </div>
     );
@@ -85,7 +244,10 @@ export default function GameOverlay({
   if (status === 'countdown') {
     return (
       <div className="overlay-backdrop countdown-backdrop">
-        <div className="countdown-ring" style={{ borderColor: theme.primary, boxShadow: `0 0 50px ${theme.glow}` }}>
+        <div
+          className="countdown-ring"
+          style={{ borderColor: theme.primary, boxShadow: `0 0 50px ${theme.glow}` }}
+        >
           <span className="countdown-number" style={{ color: theme.primary }}>
             {countdown > 0 ? countdown : 'ECHO!'}
           </span>
@@ -108,16 +270,23 @@ export default function GameOverlay({
               onClick={onResume}
               style={{ background: theme.primary }}
             >
-              <Play size={18} fill="currentColor" /> Resume
+              <Play size={17} fill="currentColor" /> Resume
             </button>
             <button
               type="button"
               className="btn btn-secondary"
               onClick={onRestart}
             >
-              <RotateCcw size={18} /> Restart
+              <RotateCcw size={17} /> Restart
             </button>
           </div>
+          <button
+            type="button"
+            className="btn btn-secondary menu-return-btn"
+            onClick={onQuitToMenu}
+          >
+            <Home size={15} /> Change Mode / Menu
+          </button>
         </div>
       </div>
     );
@@ -130,12 +299,14 @@ export default function GameOverlay({
         <div className="overlay-modal game-over-modal">
           {isNewRecord && (
             <div className="new-record-badge pulse-glow" style={{ background: theme.accent }}>
-              <Award size={16} /> NEW HIGH SCORE!
+              <Award size={15} /> NEW {MODE_LABELS[mode]?.toUpperCase()} RECORD!
             </div>
           )}
 
           <h2 className="modal-heading">Mind Disrupted</h2>
-          <p className="modal-sub">Neural sync lost at Level {level}</p>
+          <p className="modal-sub">
+            {MODE_LABELS[mode]} neural sync lost at Level {level}
+          </p>
 
           <div className="score-spotlight" style={{ borderColor: theme.primary }}>
             <span className="spotlight-label">Final Score</span>
@@ -144,7 +315,6 @@ export default function GameOverlay({
             </span>
           </div>
 
-          {/* Performance Stats Matrix */}
           <div className="modal-stats-matrix">
             <div className="mini-stat">
               <span className="mini-stat-label">
@@ -175,7 +345,7 @@ export default function GameOverlay({
             </div>
           </div>
 
-          <div className="modal-buttons">
+          <div className="modal-buttons-stack">
             <button
               type="button"
               className="btn btn-primary retry-btn pulse-glow"
@@ -185,7 +355,14 @@ export default function GameOverlay({
                 boxShadow: `0 0 20px ${theme.glow}`
               }}
             >
-              <RotateCcw size={18} /> Re-Synchronize (Play Again)
+              <RotateCcw size={17} /> Re-Synchronize (Play Again)
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary menu-return-btn"
+              onClick={onQuitToMenu}
+            >
+              <Home size={15} /> Change Mode / Settings
             </button>
           </div>
         </div>

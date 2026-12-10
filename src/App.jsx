@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useMemoryGame } from './hooks/useMemoryGame';
 import GameHeader from './components/GameHeader';
 import GameStats from './components/GameStats';
@@ -8,6 +8,7 @@ import GameOverlay from './components/GameOverlay';
 
 export default function App() {
   const [showHelp, setShowHelp] = useState(false);
+  const [showProfile, setShowProfile] = useState(false);
 
   const {
     mode,
@@ -19,21 +20,23 @@ export default function App() {
     soundEnabled,
     setSoundEnabled,
     theme,
+    themeToast,
     cycleTheme,
     status,
     countdown,
     score,
     highScore,
+    highScores,
+    career,
     level,
     streak,
     multiplier,
     lives,
     hintAvailable,
+    mistakeFlash,
     stats,
+    roundProgress,
     activeTiles,
-    targetSequence,
-    playerInputSequence,
-    matrixTargets,
     matrixFound,
     matrixMistakes,
     cards,
@@ -41,10 +44,56 @@ export default function App() {
     handleTileClick,
     replaySequence,
     togglePause,
-    resetGame
+    resetGame,
+    resetCareer
   } = useMemoryGame();
 
-  const isMistakeActive = matrixMistakes?.size > 0 || status === 'gameOver';
+  // Global keyboard shortcuts (Space/Enter to start, P/Esc to pause or close modals, H for replay)
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const key = e.key.toLowerCase();
+
+      if (key === 'escape') {
+        if (showHelp) {
+          setShowHelp(false);
+          return;
+        }
+        if (showProfile) {
+          setShowProfile(false);
+          return;
+        }
+        if (status === 'userTurn' || status === 'paused') {
+          togglePause();
+        }
+        return;
+      }
+
+      if (showHelp || showProfile) return;
+
+      if ((key === ' ' || key === 'enter') && (status === 'idle' || status === 'gameOver')) {
+        e.preventDefault();
+        startGame();
+        return;
+      }
+
+      if (key === 'p' && (status === 'userTurn' || status === 'paused')) {
+        e.preventDefault();
+        togglePause();
+        return;
+      }
+
+      if (key === 'h' && status === 'userTurn' && (mode === 'sequence' || mode === 'reverse')) {
+        e.preventDefault();
+        replaySequence();
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showHelp, showProfile, status, mode, startGame, togglePause, replaySequence]);
+
+  const isMistakeActive = mistakeFlash || status === 'gameOver';
 
   return (
     <div
@@ -61,6 +110,16 @@ export default function App() {
       <div className="ambient-orb orb-primary" style={{ background: theme.primary }} />
       <div className="ambient-orb orb-secondary" style={{ background: theme.secondary }} />
 
+      {themeToast && (
+        <div
+          className="theme-toast"
+          style={{ borderColor: `${theme.primary}66`, boxShadow: `0 8px 24px ${theme.glow}` }}
+        >
+          <span className="theme-toast-dot" style={{ background: theme.primary }} />
+          Theme: {themeToast}
+        </div>
+      )}
+
       <main className="game-wrapper">
         <GameHeader
           theme={theme}
@@ -68,6 +127,7 @@ export default function App() {
           setSoundEnabled={setSoundEnabled}
           cycleTheme={cycleTheme}
           onOpenHelp={() => setShowHelp(true)}
+          onOpenProfile={() => setShowProfile(true)}
           onReset={resetGame}
           mode={mode}
           status={status}
@@ -84,6 +144,7 @@ export default function App() {
           theme={theme}
           mode={mode}
           difficulty={difficulty}
+          roundProgress={roundProgress}
         />
 
         <section className="grid-section" aria-label="Memory Game Board">
@@ -92,7 +153,6 @@ export default function App() {
             mode={mode}
             status={status}
             activeTiles={activeTiles}
-            matrixTargets={matrixTargets}
             matrixFound={matrixFound}
             matrixMistakes={matrixMistakes}
             cards={cards}
@@ -122,14 +182,20 @@ export default function App() {
           countdown={countdown}
           score={score}
           highScore={highScore}
+          highScores={highScores}
+          career={career}
           level={level}
           stats={stats}
           mode={mode}
           theme={theme}
           onRestart={startGame}
           onResume={togglePause}
+          onQuitToMenu={resetGame}
+          onResetCareer={resetCareer}
           onCloseHelp={() => setShowHelp(false)}
+          onCloseProfile={() => setShowProfile(false)}
           showHelp={showHelp}
+          showProfile={showProfile}
         />
       </main>
     </div>

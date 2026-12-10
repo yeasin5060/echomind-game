@@ -288,18 +288,26 @@ button {
 
 .status-banner {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  flex-direction: column;
+  gap: 5px;
   background: var(--card-bg);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   border: 1px solid var(--card-border);
   border-radius: var(--radius-md);
-  padding: 5px 12px;
+  padding: 6px 12px;
   min-height: 32px;
   font-size: 12.5px;
   font-weight: 600;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.status-main-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
 }
 
 .status-indicator {
@@ -307,6 +315,10 @@ button {
   align-items: center;
   gap: 6px;
   min-width: 0;
+}
+
+.reverse-icon {
+  flex-shrink: 0;
 }
 
 .status-dot {
@@ -329,20 +341,66 @@ button {
   text-overflow: ellipsis;
 }
 
+.status-right-pills {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.progress-pill {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--card-border);
+  padding: 1px 6px;
+  border-radius: var(--radius-full);
+}
+
+.hyper-pill {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #fb923c;
+  background: rgba(249, 115, 22, 0.14);
+  border: 1px solid rgba(249, 115, 22, 0.35);
+  padding: 1px 5px;
+  border-radius: var(--radius-full);
+}
+
 .multiplier-pill {
   font-size: 9.5px;
   font-weight: 700;
   padding: 1.5px 6px;
   border-radius: var(--radius-full);
   white-space: nowrap;
-  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
 }
 
 .status-lives {
   display: flex;
   align-items: center;
   gap: 3px;
-  margin-left: 6px;
+  margin-left: 2px;
+}
+
+.status-progress-track {
+  width: 100%;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+}
+
+.status-progress-fill {
+  height: 100%;
+  border-radius: var(--radius-full);
+  transition: width 0.22s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .stats-grid {
@@ -1015,8 +1073,181 @@ button {
   gap: 6px;
 }
 
+.modal-buttons-stack {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  gap: 6px;
+}
+
+.menu-return-btn {
+  width: 100%;
+  font-size: 13px;
+  min-height: 36px;
+}
+
 .retry-btn {
   width: 100%;
+}
+
+/* Theme Switch Toast */
+.theme-toast {
+  position: fixed;
+  top: max(14px, var(--safe-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 60;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: rgba(16, 12, 30, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid;
+  border-radius: var(--radius-full);
+  padding: 6px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+  pointer-events: none;
+  animation: toastSlide 0.2s ease-out;
+}
+
+.theme-toast-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+@keyframes toastSlide {
+  from { opacity: 0; transform: translate(-50%, -8px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+/* Career / Neural Records Modal */
+.rank-card {
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid;
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rank-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.rank-badge-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.rank-name {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.rank-total {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.rank-progress-track {
+  width: 100%;
+  height: 5px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+}
+
+.rank-progress-fill {
+  height: 100%;
+  border-radius: var(--radius-full);
+  transition: width 0.3s ease;
+}
+
+.rank-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.mode-records-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+}
+
+.mode-record-card {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mode-record-card.active-mode-record {
+  border-color: var(--theme-primary);
+  background: rgba(139, 92, 246, 0.08);
+}
+
+.mode-record-title {
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.mode-record-score {
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.mode-record-lvl {
+  font-size: 10.5px;
+  color: var(--text-secondary);
+}
+
+.modal-stats-matrix.three-col {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.mini-stat.stacked {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.btn-danger-ghost {
+  color: #f87171;
+  border-color: rgba(239, 68, 68, 0.25);
+  font-size: 12.5px;
+}
+
+.btn-danger-ghost:hover {
+  background: rgba(239, 68, 68, 0.12);
+  border-color: rgba(239, 68, 68, 0.45);
+}
+
+.btn-danger {
+  flex: 1;
+  background: #ef4444;
+  color: #fff;
+  font-size: 12.5px;
+}
+
+.btn-danger:hover {
+  background: #dc2626;
 }
 
 /* Pulse & Shake */

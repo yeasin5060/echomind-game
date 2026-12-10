@@ -1,5 +1,4 @@
-import React from 'react';
-import { Volume2, VolumeX, Palette, HelpCircle, RotateCcw, Brain, Sparkles } from 'lucide-react';
+import { Volume2, VolumeX, Palette, HelpCircle, RotateCcw, Brain, Sparkles, Trophy } from 'lucide-react';
 
 export default function GameHeader({
   theme,
@@ -7,6 +6,7 @@ export default function GameHeader({
   setSoundEnabled,
   cycleTheme,
   onOpenHelp,
+  onOpenProfile,
   onReset,
   mode,
   status
@@ -15,6 +15,8 @@ export default function GameHeader({
     switch (mode) {
       case 'sequence':
         return 'Sequence';
+      case 'reverse':
+        return 'Reverse';
       case 'matrix':
         return 'Matrix';
       case 'match':
@@ -55,9 +57,10 @@ export default function GameHeader({
       <div className="header-actions">
         {status !== 'idle' && (
           <button
+            type="button"
             className="action-btn"
             onClick={onReset}
-            title="Reset Game"
+            title="Reset to Menu"
             aria-label="Reset Game"
           >
             <RotateCcw size={15} />
@@ -65,6 +68,17 @@ export default function GameHeader({
         )}
 
         <button
+          type="button"
+          className="action-btn"
+          onClick={onOpenProfile}
+          title="Neural Records & Rank"
+          aria-label="Neural Records"
+        >
+          <Trophy size={15} color="#f59e0b" />
+        </button>
+
+        <button
+          type="button"
           className="action-btn"
           onClick={() => setSoundEnabled(!soundEnabled)}
           title={soundEnabled ? 'Mute Audio' : 'Enable Audio'}
@@ -75,6 +89,7 @@ export default function GameHeader({
         </button>
 
         <button
+          type="button"
           className="action-btn"
           onClick={cycleTheme}
           title={`Theme: ${theme.name}`}
@@ -84,6 +99,7 @@ export default function GameHeader({
         </button>
 
         <button
+          type="button"
           className="action-btn"
           onClick={onOpenHelp}
           title="How to Play"

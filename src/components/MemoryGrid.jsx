@@ -1,4 +1,4 @@
-import React, { useEffect, useCallback } from 'react';
+import { useEffect, useCallback } from 'react';
 import { Check, X } from 'lucide-react';
 
 // Geometric glyphs for tiles
@@ -34,7 +34,6 @@ export default function MemoryGrid({
   mode,
   status,
   activeTiles,
-  matrixTargets,
   matrixFound,
   matrixMistakes,
   cards,
@@ -43,13 +42,13 @@ export default function MemoryGrid({
 }) {
   const totalTiles = gridSize * gridSize;
 
-  // Handle keyboard inputs
+  // Handle keyboard inputs for tile triggers
   const handleKeyDown = useCallback((e) => {
     if (status !== 'userTurn') return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     const key = e.key.toLowerCase();
 
     if (gridSize === 3) {
-      // Allow number keys 1-9 or QWE/ASD/ZXC
       const numIdx = KEY_MAP_3X3.indexOf(key);
       if (numIdx !== -1) {
         onTileClick(numIdx);
@@ -136,7 +135,7 @@ export default function MemoryGrid({
     );
   }
 
-  // Render Sequence & Matrix Modes
+  // Render Sequence, Reverse & Matrix Modes
   return (
     <div
       className={`memory-grid grid-${gridSize}x${gridSize}`}
@@ -150,8 +149,6 @@ export default function MemoryGrid({
         const tileHue = TILE_HUES[index % TILE_HUES.length];
         const glyph = TILE_GLYPHS[index % TILE_GLYPHS.length];
 
-        // Matrix Mode state flags
-        const isMatrixTarget = mode === 'matrix' && matrixTargets?.has(index);
         const isMatrixFound = mode === 'matrix' && matrixFound?.has(index);
         const isMatrixMistake = mode === 'matrix' && matrixMistakes?.has(index);
 
@@ -208,7 +205,6 @@ export default function MemoryGrid({
               <span className="tile-key-hint">{getKeyLabel(index)}</span>
             </div>
 
-            {/* Ripple Pulse wave when active */}
             {isActive && <div className="tile-ripple" style={{ borderColor: tileHue }} />}
           </button>
         );

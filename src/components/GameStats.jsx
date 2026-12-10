@@ -1,5 +1,4 @@
-import React from 'react';
-import { Trophy, Flame, Zap, Heart, Target, Layers } from 'lucide-react';
+import { Trophy, Flame, Zap, Heart, Target, Layers, ArrowLeftRight } from 'lucide-react';
 
 export default function GameStats({
   score,
@@ -11,7 +10,8 @@ export default function GameStats({
   status,
   theme,
   mode,
-  difficulty
+  difficulty,
+  roundProgress
 }) {
   const getStatusText = () => {
     switch (status) {
@@ -20,8 +20,12 @@ export default function GameStats({
       case 'countdown':
         return 'Focus Your Mind...';
       case 'demonstrating':
+        if (mode === 'match') return 'Memorize Pairs!';
+        if (mode === 'reverse') return 'Observe (Reverse Next)';
         return 'Observe Echo';
       case 'userTurn':
+        if (mode === 'reverse') return 'Echo Backward!';
+        if (mode === 'match') return 'Match All Pairs!';
         return 'Your Turn: Echo!';
       case 'roundSuccess':
         return 'Perfect Recall! +Level';
@@ -35,6 +39,12 @@ export default function GameStats({
   };
 
   const showLives = mode === 'matrix' || mode === 'match' || difficulty === 'relaxed';
+  const showProgress =
+    (status === 'userTurn' || status === 'roundSuccess' || status === 'demonstrating') &&
+    roundProgress?.total > 0;
+  const progressPct = showProgress
+    ? Math.min(100, Math.round((roundProgress.current / roundProgress.total) * 100))
+    : 0;
 
   return (
     <div className="stats-container">
@@ -46,41 +56,71 @@ export default function GameStats({
           boxShadow: status === 'userTurn' ? `0 0 16px ${theme.glow}` : 'none'
         }}
       >
-        <div className="status-indicator">
-          <span
-            className="status-dot"
-            style={{ background: status === 'userTurn' ? theme.secondary : theme.primary }}
-          />
-          <span className="status-label">{getStatusText()}</span>
+        <div className="status-main-row">
+          <div className="status-indicator">
+            <span
+              className="status-dot"
+              style={{ background: status === 'userTurn' ? theme.secondary : theme.primary }}
+            />
+            {mode === 'reverse' && status === 'userTurn' && (
+              <ArrowLeftRight size={13} color={theme.accent} className="reverse-icon" />
+            )}
+            <span className="status-label">{getStatusText()}</span>
+          </div>
+
+          <div className="status-right-pills">
+            {showProgress && (
+              <span className="progress-pill">
+                {roundProgress.current}/{roundProgress.total}
+              </span>
+            )}
+
+            {difficulty === 'hyper' && (
+              <span className="hyper-pill" title="Hyper Tempo: 2x Score">
+                2×
+              </span>
+            )}
+
+            {multiplier > 1 && (
+              <span
+                className="multiplier-pill pulse-glow"
+                style={{ background: theme.accent, color: '#fff' }}
+              >
+                <Zap size={10} className="inline-icon" /> {multiplier}x
+              </span>
+            )}
+
+            {showLives && (
+              <div className="status-lives" aria-label={`${lives} lives remaining`}>
+                {[...Array(3)].map((_, i) => (
+                  <Heart
+                    key={i}
+                    size={13}
+                    fill={i < lives ? '#ef4444' : 'transparent'}
+                    color={i < lives ? '#ef4444' : '#6b7280'}
+                    className={i < lives ? 'heart-active' : 'heart-empty'}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
         </div>
 
-        {multiplier > 1 && (
-          <span
-            className="multiplier-pill pulse-glow"
-            style={{ background: theme.accent, color: '#fff' }}
-          >
-            <Zap size={11} className="inline-icon" /> {multiplier}x Boost
-          </span>
-        )}
-
-        {showLives && (
-          <div className="status-lives">
-            {[...Array(3)].map((_, i) => (
-              <Heart
-                key={i}
-                size={14}
-                fill={i < lives ? '#ef4444' : 'transparent'}
-                color={i < lives ? '#ef4444' : '#6b7280'}
-                className={i < lives ? 'heart-active' : 'heart-empty'}
-              />
-            ))}
+        {showProgress && (
+          <div className="status-progress-track">
+            <div
+              className="status-progress-fill"
+              style={{
+                width: `${progressPct}%`,
+                background: `linear-gradient(90deg, ${theme.primary}, ${theme.secondary})`
+              }}
+            />
           </div>
         )}
       </div>
 
       {/* 4-Item Compact Stats Bar */}
       <div className="stats-grid">
-        {/* Score */}
         <div className="stat-card">
           <div className="stat-top">
             <Target size={13} color={theme.primary} />
@@ -89,7 +129,6 @@ export default function GameStats({
           <div className="stat-value primary-val">{score.toLocaleString()}</div>
         </div>
 
-        {/* Best */}
         <div className="stat-card">
           <div className="stat-top">
             <Trophy size={13} color="#f59e0b" />
@@ -98,7 +137,6 @@ export default function GameStats({
           <div className="stat-value">{highScore.toLocaleString()}</div>
         </div>
 
-        {/* Level */}
         <div className="stat-card">
           <div className="stat-top">
             <Layers size={13} color={theme.secondary} />
@@ -109,7 +147,6 @@ export default function GameStats({
           </div>
         </div>
 
-        {/* Streak */}
         <div className="stat-card">
           <div className="stat-top">
             <Flame size={13} color="#f97316" />

@@ -1,4 +1,3 @@
-import React from 'react';
 import { Play, Pause, RotateCcw, Lightbulb, Grid3X3, Zap, Shield, Flame } from 'lucide-react';
 
 export default function GameControls({
@@ -16,8 +15,8 @@ export default function GameControls({
   onReset,
   theme
 }) {
-  // Game is actively running through all stages: countdown, demonstrating, userTurn, roundSuccess, paused
   const isGameActive = status !== 'idle' && status !== 'gameOver';
+  const supportsReplay = mode === 'sequence' || mode === 'reverse';
 
   return (
     <div className="controls-container">
@@ -42,6 +41,8 @@ export default function GameControls({
               type="button"
               className="btn btn-secondary pause-btn"
               onClick={onTogglePause}
+              disabled={status !== 'userTurn' && status !== 'paused'}
+              title="Pause / Resume (P)"
             >
               {status === 'paused' ? (
                 <>
@@ -54,13 +55,13 @@ export default function GameControls({
               )}
             </button>
 
-            {mode === 'sequence' && (
+            {supportsReplay && (
               <button
                 type="button"
                 className={`btn btn-hint ${!hintAvailable ? 'disabled' : ''}`}
                 onClick={onReplaySequence}
                 disabled={!hintAvailable || status !== 'userTurn'}
-                title={hintAvailable ? 'Replay sequence echo' : 'Hint used for this level'}
+                title={hintAvailable ? 'Replay sequence echo (H)' : 'Hint used — recharges every 3 levels'}
               >
                 <Lightbulb size={16} color={hintAvailable ? '#f59e0b' : '#6b7280'} />
                 <span>Replay</span>
@@ -72,6 +73,7 @@ export default function GameControls({
               className="btn btn-secondary reset-btn"
               onClick={onReset}
               title="Quit to Menu"
+              aria-label="Quit to Menu"
             >
               <RotateCcw size={16} />
             </button>
@@ -79,7 +81,7 @@ export default function GameControls({
         )}
       </div>
 
-      {/* Mode & Configuration Pickers - ONLY shown on idle start screen, NEVER during active gameplay or round transitions */}
+      {/* Mode & Configuration Pickers - ONLY shown on idle start screen */}
       {status === 'idle' && (
         <div className="settings-panel">
           {/* Mode Selector */}
@@ -96,12 +98,20 @@ export default function GameControls({
               </button>
               <button
                 type="button"
+                className={`pill-btn ${mode === 'reverse' ? 'active' : ''}`}
+                onClick={() => setMode('reverse')}
+                title="Echo the sequence in reverse order"
+                style={mode === 'reverse' ? { background: theme.primary, color: '#fff' } : {}}
+              >
+                Reverse
+              </button>
+              <button
+                type="button"
                 className={`pill-btn ${mode === 'matrix' ? 'active' : ''}`}
                 onClick={() => setMode('matrix')}
                 style={mode === 'matrix' ? { background: theme.primary, color: '#fff' } : {}}
               >
-                <span className="text-desktop">Spatial Matrix</span>
-                <span className="text-mobile">Matrix</span>
+                Matrix
               </button>
               <button
                 type="button"
@@ -109,8 +119,7 @@ export default function GameControls({
                 onClick={() => setMode('match')}
                 style={mode === 'match' ? { background: theme.primary, color: '#fff' } : {}}
               >
-                <span className="text-desktop">Pairs Match</span>
-                <span className="text-mobile">Pairs</span>
+                Pairs
               </button>
             </div>
           </div>
@@ -150,7 +159,7 @@ export default function GameControls({
                 type="button"
                 className={`pill-btn ${difficulty === 'relaxed' ? 'active' : ''}`}
                 onClick={() => setDifficulty('relaxed')}
-                title="Relaxed tempo + extra lives"
+                title="Zen tempo + 3 lives in all modes"
                 style={difficulty === 'relaxed' ? { borderColor: '#10b981', color: '#10b981' } : {}}
               >
                 <Shield size={11} className="inline-icon" /> Zen
@@ -159,7 +168,7 @@ export default function GameControls({
                 type="button"
                 className={`pill-btn ${difficulty === 'standard' ? 'active' : ''}`}
                 onClick={() => setDifficulty('standard')}
-                title="Standard tempo and multiplier"
+                title="Balanced tempo + 1.25x score"
                 style={difficulty === 'standard' ? { borderColor: theme.primary, color: theme.primary } : {}}
               >
                 Normal
@@ -168,7 +177,7 @@ export default function GameControls({
                 type="button"
                 className={`pill-btn ${difficulty === 'hyper' ? 'active' : ''}`}
                 onClick={() => setDifficulty('hyper')}
-                title="Hyper speed + double score growth"
+                title="Hyper speed + 2x score bonus"
                 style={difficulty === 'hyper' ? { borderColor: '#f97316', color: '#f97316' } : {}}
               >
                 <Flame size={11} className="inline-icon" /> Hyper
