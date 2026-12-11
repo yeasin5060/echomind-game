@@ -100,7 +100,7 @@ export default function MemoryGrid({
               className={`memory-tile card-tile ${isFlipped ? 'flipped' : ''} ${card.isMatched ? 'matched' : ''}`}
               onClick={() => onTileClick(index)}
               disabled={status !== 'userTurn' || card.isMatched || card.isFlipped}
-              aria-label={`Card ${index + 1}`}
+              aria-label={card.pairId === -1 ? 'Bonus Wild Card' : `Card ${index + 1}`}
               style={{
                 '--card-hue': cardHue,
                 boxShadow: isFlipped ? `0 0 18px ${cardHue}60` : 'none'

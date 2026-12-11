@@ -22,6 +22,124 @@ const MODE_LABELS = {
   match: 'Pairs'
 };
 
+function ProfileModal({ career, highScores, mode, theme, onResetCareer, onCloseProfile }) {
+  const [confirmReset, setConfirmReset] = useState(false);
+  const { current: rank, next: nextRank } = getNeuralRank(career.totalScore);
+  const rankProgress = nextRank
+    ? Math.min(
+        100,
+        Math.round(
+          ((career.totalScore - rank.minScore) / (nextRank.minScore - rank.minScore)) * 100
+        )
+      )
+    : 100;
+
+  return (
+    <div className="overlay-backdrop" onClick={onCloseProfile}>
+      <div className="overlay-modal profile-modal" onClick={(e) => e.stopPropagation()}>
+        <div className="modal-header">
+          <div className="modal-title-row">
+            <Trophy size={20} color="#f59e0b" />
+            <h2>Neural Records</h2>
+          </div>
+          <button
+            type="button"
+            className="close-btn"
+            onClick={onCloseProfile}
+            aria-label="Close Records"
+          >
+            <X size={20} />
+          </button>
+        </div>
+
+        {/* Rank Spotlight */}
+        <div className="rank-card" style={{ borderColor: `${rank.color}55` }}>
+          <div className="rank-top">
+            <div className="rank-badge-row">
+              <Sparkles size={15} color={rank.color} />
+              <span className="rank-name" style={{ color: rank.color }}>{rank.name}</span>
+            </div>
+            <span className="rank-total">{career.totalScore.toLocaleString()} XP</span>
+          </div>
+          <div className="rank-progress-track">
+            <div
+              className="rank-progress-fill"
+              style={{ width: `${rankProgress}%`, background: rank.color }}
+            />
+          </div>
+          <div className="rank-sub">
+            {nextRank
+              ? `${(nextRank.minScore - career.totalScore).toLocaleString()} XP to ${nextRank.name}`
+              : 'Maximum Neural Rank Achieved!'}
+          </div>
+        </div>
+
+        {/* Per-Mode High Scores */}
+        <div className="mode-records-grid">
+          {Object.keys(MODE_LABELS).map((m) => (
+            <div key={m} className={`mode-record-card ${m === mode ? 'active-mode-record' : ''}`}>
+              <span className="mode-record-title">{MODE_LABELS[m]}</span>
+              <span className="mode-record-score" style={{ color: theme.primary }}>
+                {(highScores?.[m] || 0).toLocaleString()}
+              </span>
+              <span className="mode-record-lvl">
+                Best Lv. {career.bestLevels?.[m] || 0}
+              </span>
+            </div>
+          ))}
+        </div>
+
+        {/* Career Totals */}
+        <div className="modal-stats-matrix three-col">
+          <div className="mini-stat stacked">
+            <span className="mini-stat-label">Games</span>
+            <span className="mini-stat-val">{career.gamesPlayed}</span>
+          </div>
+          <div className="mini-stat stacked">
+            <span className="mini-stat-label">Rounds</span>
+            <span className="mini-stat-val">{career.totalRounds}</span>
+          </div>
+          <div className="mini-stat stacked">
+            <span className="mini-stat-label">Best Streak</span>
+            <span className="mini-stat-val">{career.bestStreak}</span>
+          </div>
+        </div>
+
+        <div className="modal-buttons">
+          {!confirmReset ? (
+            <button
+              type="button"
+              className="btn btn-secondary btn-danger-ghost"
+              onClick={() => setConfirmReset(true)}
+            >
+              <Trash2 size={14} /> Reset Records
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="btn btn-danger"
+              onClick={() => {
+                onResetCareer();
+                setConfirmReset(false);
+              }}
+            >
+              Confirm Wipe All?
+            </button>
+          )}
+          <button
+            type="button"
+            className="btn btn-primary"
+            style={{ background: theme.primary }}
+            onClick={onCloseProfile}
+          >
+            Done
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function GameOverlay({
   status,
   countdown,
@@ -42,8 +160,6 @@ export default function GameOverlay({
   showHelp,
   showProfile
 }) {
-  const [confirmReset, setConfirmReset] = useState(false);
-
   const isNewRecord = score > 0 && score >= highScore;
   const accuracy = stats.totalClicks > 0
     ? Math.round((stats.correctClicks / stats.totalClicks) * 100)
@@ -87,9 +203,9 @@ export default function GameOverlay({
             </div>
 
             <div className="help-section">
-              <h3 style={{ color: '#f59e0b' }}>4. Pairs Match</h3>
+              <h3 style={{ color: '#f59e0b' }}>4. Pairs Match &amp; Speed Bonus</h3>
               <p>
-                Memorize the brief board reveal at round start, then match identical symbol pairs before your 3 hearts run out.
+                Memorize the brief board reveal at round start, then match identical symbol pairs before your 3 hearts run out. Clear any round quickly to earn a <strong>+25% ⚡ Speed Bonus</strong>!
               </p>
             </div>
 
@@ -124,119 +240,15 @@ export default function GameOverlay({
 
   // Render Career / Neural Profile Modal
   if (showProfile) {
-    const { current: rank, next: nextRank } = getNeuralRank(career.totalScore);
-    const rankProgress = nextRank
-      ? Math.min(
-          100,
-          Math.round(
-            ((career.totalScore - rank.minScore) / (nextRank.minScore - rank.minScore)) * 100
-          )
-        )
-      : 100;
-
     return (
-      <div className="overlay-backdrop" onClick={() => { setConfirmReset(false); onCloseProfile(); }}>
-        <div className="overlay-modal profile-modal" onClick={(e) => e.stopPropagation()}>
-          <div className="modal-header">
-            <div className="modal-title-row">
-              <Trophy size={20} color="#f59e0b" />
-              <h2>Neural Records</h2>
-            </div>
-            <button
-              type="button"
-              className="close-btn"
-              onClick={() => { setConfirmReset(false); onCloseProfile(); }}
-              aria-label="Close Records"
-            >
-              <X size={20} />
-            </button>
-          </div>
-
-          {/* Rank Spotlight */}
-          <div className="rank-card" style={{ borderColor: `${rank.color}55` }}>
-            <div className="rank-top">
-              <div className="rank-badge-row">
-                <Sparkles size={15} color={rank.color} />
-                <span className="rank-name" style={{ color: rank.color }}>{rank.name}</span>
-              </div>
-              <span className="rank-total">{career.totalScore.toLocaleString()} XP</span>
-            </div>
-            <div className="rank-progress-track">
-              <div
-                className="rank-progress-fill"
-                style={{ width: `${rankProgress}%`, background: rank.color }}
-              />
-            </div>
-            <div className="rank-sub">
-              {nextRank
-                ? `${(nextRank.minScore - career.totalScore).toLocaleString()} XP to ${nextRank.name}`
-                : 'Maximum Neural Rank Achieved!'}
-            </div>
-          </div>
-
-          {/* Per-Mode High Scores */}
-          <div className="mode-records-grid">
-            {Object.keys(MODE_LABELS).map((m) => (
-              <div key={m} className={`mode-record-card ${m === mode ? 'active-mode-record' : ''}`}>
-                <span className="mode-record-title">{MODE_LABELS[m]}</span>
-                <span className="mode-record-score" style={{ color: theme.primary }}>
-                  {(highScores?.[m] || 0).toLocaleString()}
-                </span>
-                <span className="mode-record-lvl">
-                  Best Lv. {career.bestLevels?.[m] || 0}
-                </span>
-              </div>
-            ))}
-          </div>
-
-          {/* Career Totals */}
-          <div className="modal-stats-matrix three-col">
-            <div className="mini-stat stacked">
-              <span className="mini-stat-label">Games</span>
-              <span className="mini-stat-val">{career.gamesPlayed}</span>
-            </div>
-            <div className="mini-stat stacked">
-              <span className="mini-stat-label">Rounds</span>
-              <span className="mini-stat-val">{career.totalRounds}</span>
-            </div>
-            <div className="mini-stat stacked">
-              <span className="mini-stat-label">Best Streak</span>
-              <span className="mini-stat-val">{career.bestStreak}</span>
-            </div>
-          </div>
-
-          <div className="modal-buttons">
-            {!confirmReset ? (
-              <button
-                type="button"
-                className="btn btn-secondary btn-danger-ghost"
-                onClick={() => setConfirmReset(true)}
-              >
-                <Trash2 size={14} /> Reset Records
-              </button>
-            ) : (
-              <button
-                type="button"
-                className="btn btn-danger"
-                onClick={() => {
-                  onResetCareer();
-                  setConfirmReset(false);
-                }}
-              >
-                Confirm Wipe All?
-              </button>
-            )}
-            <button
-              type="button"
-              className="btn btn-primary"
-              style={{ background: theme.primary }}
-              onClick={() => { setConfirmReset(false); onCloseProfile(); }}
-            >
-              Done
-            </button>
-          </div>
-        </div>
-      </div>
+      <ProfileModal
+        career={career}
+        highScores={highScores}
+        mode={mode}
+        theme={theme}
+        onResetCareer={onResetCareer}
+        onCloseProfile={onCloseProfile}
+      />
     );
   }
 

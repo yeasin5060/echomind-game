@@ -74,6 +74,10 @@ export default function App() {
       if (showHelp || showProfile) return;
 
       if ((key === ' ' || key === 'enter') && (status === 'idle' || status === 'gameOver')) {
+        const targetTag = e.target?.tagName?.toLowerCase();
+        if (targetTag === 'button' || targetTag === 'a' || targetTag === 'input') {
+          return;
+        }
         e.preventDefault();
         startGame();
         return;

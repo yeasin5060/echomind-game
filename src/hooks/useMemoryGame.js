@@ -257,12 +257,18 @@ export function useMemoryGame() {
 
   const totalTiles = gridSize * gridSize;
 
-  // Refs for audio, timers, and latest score
+  // Refs for audio, timers, and latest state
   const audioCtxRef = useRef(null);
   const timersRef = useRef({ timeouts: new Set(), intervals: new Set() });
+  const tileFlashTimerRef = useRef(null);
+  const themeToastTimerRef = useRef(null);
+  const popupTimerRef = useRef(null);
   const scoreRef = useRef(0);
   const levelRef = useRef(1);
   const streakRef = useRef(0);
+  const maxStreakRef = useRef(0);
+  const seqInputRef = useRef([]);
+  const userTurnStartRef = useRef(0);
 
   useEffect(() => {
     scoreRef.current = score;
@@ -281,6 +287,10 @@ export function useMemoryGame() {
     timersRef.current.timeouts.clear();
     timersRef.current.intervals.forEach((id) => clearInterval(id));
     timersRef.current.intervals.clear();
+    if (tileFlashTimerRef.current) {
+      clearTimeout(tileFlashTimerRef.current);
+      tileFlashTimerRef.current = null;
+    }
   }, []);
 
   const scheduleTimeout = useCallback((fn, delay) => {
@@ -299,7 +309,11 @@ export function useMemoryGame() {
   }, []);
 
   useEffect(() => {
-    return () => clearAllTimers();
+    return () => {
+      clearAllTimers();
+      if (themeToastTimerRef.current) clearTimeout(themeToastTimerRef.current);
+      if (popupTimerRef.current) clearTimeout(popupTimerRef.current);
+    };
   }, [clearAllTimers]);
 
   // Persist settings in localStorage
@@ -424,15 +438,19 @@ export function useMemoryGame() {
   }, []);
 
   // Score & career persistence helpers
-  const awardPoints = useCallback((points) => {
+  const awardPoints = useCallback((points, isSpeedBonus = false) => {
     const nextScore = scoreRef.current + points;
     scoreRef.current = nextScore;
     setScore(nextScore);
 
+    if (popupTimerRef.current) {
+      clearTimeout(popupTimerRef.current);
+    }
     const popupId = Date.now() + Math.random();
-    setScorePopup({ id: popupId, points });
-    scheduleTimeout(() => {
+    setScorePopup({ id: popupId, points, isSpeedBonus });
+    popupTimerRef.current = setTimeout(() => {
       setScorePopup((cur) => (cur && cur.id === popupId ? null : cur));
+      popupTimerRef.current = null;
     }, 950);
 
     setHighScores((prev) => {
@@ -440,7 +458,7 @@ export function useMemoryGame() {
       localStorage.setItem(`echomind_highscore_${mode}`, nextScore.toString());
       return { ...prev, [mode]: nextScore };
     });
-  }, [mode, scheduleTimeout]);
+  }, [mode]);
 
   const recordRoundInCareer = useCallback((clearedLevel) => {
     setCareer((prev) => {
@@ -497,6 +515,7 @@ export function useMemoryGame() {
   const playSequenceAnimation = useCallback((seq, currentLevel) => {
     setStatus('demonstrating');
     setActiveTiles([]);
+    seqInputRef.current = [];
     setPlayerInputSequence([]);
 
     const stepDuration = getPlaybackSpeed(currentLevel);
@@ -515,6 +534,7 @@ export function useMemoryGame() {
 
     scheduleTimeout(() => {
       setActiveTiles([]);
+      userTurnStartRef.current = Date.now();
       setStatus('userTurn');
     }, (seq.length + 1) * stepDuration + 90);
   }, [getPlaybackSpeed, playTileTone, scheduleTimeout]);
@@ -550,11 +570,12 @@ export function useMemoryGame() {
 
     scheduleTimeout(() => {
       setActiveTiles([]);
+      userTurnStartRef.current = Date.now();
       setStatus('userTurn');
     }, flashDuration);
   }, [totalTiles, difficulty, scheduleTimeout]);
 
-  // Start a new round of Match Mode (with brief Memorize Preview)
+  // Start a new round of Match Mode (with grid-aware Memorize Preview)
   const startMatchRound = useCallback((nextLevel = 1) => {
     setLevel(nextLevel);
     setStatus('demonstrating');
@@ -580,14 +601,20 @@ export function useMemoryGame() {
     setCards(deck);
     setFlippedCards([]);
 
-    const previewDuration = difficulty === 'relaxed' ? 2200 : difficulty === 'hyper' ? 1100 : 1600;
+    const isLargeGrid = gridSize >= 4;
+    let basePreview = isLargeGrid ? 2400 : 1600;
+    if (difficulty === 'relaxed') basePreview = isLargeGrid ? 3100 : 2100;
+    if (difficulty === 'hyper') basePreview = isLargeGrid ? 1650 : 1100;
+    const previewDuration = Math.max(850, basePreview - (nextLevel - 1) * 90);
+
     scheduleTimeout(() => {
       setCards((prev) =>
         prev.map((c) => (c.pairId === -1 ? c : { ...c, isFlipped: false }))
       );
+      userTurnStartRef.current = Date.now();
       setStatus('userTurn');
     }, previewDuration);
-  }, [totalTiles, difficulty, scheduleTimeout]);
+  }, [totalTiles, gridSize, difficulty, scheduleTimeout]);
 
   // Start or restart a game
   const startGame = useCallback(() => {
@@ -596,6 +623,9 @@ export function useMemoryGame() {
     scoreRef.current = 0;
     levelRef.current = 1;
     streakRef.current = 0;
+    maxStreakRef.current = 0;
+    seqInputRef.current = [];
+    userTurnStartRef.current = 0;
 
     setScore(0);
     setStreak(0);
@@ -603,6 +633,7 @@ export function useMemoryGame() {
     setLevel(1);
     setHintAvailable(true);
     setMistakeFlash(false);
+    setScorePopup(null);
     setActiveTiles([]);
     setPlayerInputSequence([]);
     setTargetSequence([]);
@@ -674,13 +705,21 @@ export function useMemoryGame() {
   // Handle tile click in Sequence or Reverse Mode
   const handleSequenceClick = useCallback((tileIndex) => {
     if (status !== 'userTurn') return;
+    if (seqInputRef.current.length >= targetSequence.length) return;
 
     playTileTone(tileIndex);
     triggerHaptic(12);
+    if (tileFlashTimerRef.current) {
+      clearTimeout(tileFlashTimerRef.current);
+    }
     setActiveTiles([tileIndex]);
-    scheduleTimeout(() => setActiveTiles([]), 190);
+    tileFlashTimerRef.current = setTimeout(() => {
+      setActiveTiles([]);
+      tileFlashTimerRef.current = null;
+    }, 190);
 
-    const nextInput = [...playerInputSequence, tileIndex];
+    const nextInput = [...seqInputRef.current, tileIndex];
+    seqInputRef.current = nextInput;
     setPlayerInputSequence(nextInput);
 
     const currentIndex = nextInput.length - 1;
@@ -703,6 +742,7 @@ export function useMemoryGame() {
 
       if (difficulty === 'relaxed' && lives > 1) {
         setLives((l) => l - 1);
+        seqInputRef.current = [];
         setPlayerInputSequence([]);
         setStatus('demonstrating');
         scheduleTimeout(() => {
@@ -711,26 +751,31 @@ export function useMemoryGame() {
         return;
       }
 
-      triggerGameOver(stats.maxStreak);
+      triggerGameOver(maxStreakRef.current);
       return;
     }
 
     const nextStreak = streakRef.current + 1;
     streakRef.current = nextStreak;
     setStreak(nextStreak);
-    const updatedMaxStreak = Math.max(stats.maxStreak, nextStreak);
+    maxStreakRef.current = Math.max(maxStreakRef.current, nextStreak);
     setStats((prev) => ({
       ...prev,
-      maxStreak: updatedMaxStreak
+      maxStreak: Math.max(prev.maxStreak, nextStreak)
     }));
 
     if (nextInput.length === targetSequence.length) {
       setStatus('roundSuccess');
       playSuccessSound();
 
+      const elapsedMs = Date.now() - userTurnStartRef.current;
+      const parMs = targetSequence.length * 900 + 800;
+      const isFast = userTurnStartRef.current > 0 && elapsedMs <= parMs;
+      const speedFactor = isFast ? 1.25 : 1;
+
       const modeWeight = mode === 'reverse' ? 135 : 100;
-      const pointsEarned = Math.round(modeWeight * targetSequence.length * multiplier * difficultyBonus);
-      awardPoints(pointsEarned);
+      const pointsEarned = Math.round(modeWeight * targetSequence.length * multiplier * difficultyBonus * speedFactor);
+      awardPoints(pointsEarned, isFast);
       setStats((prev) => ({ ...prev, roundsCompleted: prev.roundsCompleted + 1 }));
       recordRoundInCareer(levelRef.current);
 
@@ -751,17 +796,15 @@ export function useMemoryGame() {
     status,
     playTileTone,
     triggerHaptic,
-    scheduleTimeout,
-    playerInputSequence,
     mode,
     targetSequence,
     playErrorSound,
     triggerMistakeFlash,
     difficulty,
     lives,
+    scheduleTimeout,
     playSequenceAnimation,
     triggerGameOver,
-    stats.maxStreak,
     playSuccessSound,
     multiplier,
     difficultyBonus,
@@ -787,20 +830,25 @@ export function useMemoryGame() {
       const nextStreak = streakRef.current + 1;
       streakRef.current = nextStreak;
       setStreak(nextStreak);
-      const updatedMaxStreak = Math.max(stats.maxStreak, nextStreak);
+      maxStreakRef.current = Math.max(maxStreakRef.current, nextStreak);
 
       setStats((prev) => ({
         ...prev,
         correctClicks: prev.correctClicks + 1,
-        maxStreak: updatedMaxStreak
+        maxStreak: Math.max(prev.maxStreak, nextStreak)
       }));
-
-      const pointsEarned = Math.round(50 * multiplier * difficultyBonus);
-      awardPoints(pointsEarned);
 
       if (updatedFound.size === matrixTargets.size) {
         setStatus('roundSuccess');
         playSuccessSound();
+
+        const elapsedMs = Date.now() - userTurnStartRef.current;
+        const parMs = matrixTargets.size * 950 + 900;
+        const isFast = userTurnStartRef.current > 0 && elapsedMs <= parMs;
+        const clearBonus = isFast ? Math.round(75 * multiplier * difficultyBonus) : 0;
+        const pointsEarned = Math.round(50 * multiplier * difficultyBonus) + clearBonus;
+        awardPoints(pointsEarned, isFast);
+
         setStats((prev) => ({ ...prev, roundsCompleted: prev.roundsCompleted + 1 }));
         recordRoundInCareer(levelRef.current);
         if ((levelRef.current + 1) % 4 === 0) triggerConfetti();
@@ -809,6 +857,9 @@ export function useMemoryGame() {
         scheduleTimeout(() => {
           startMatrixRound(currentLvl + 1);
         }, 850);
+      } else {
+        const pointsEarned = Math.round(50 * multiplier * difficultyBonus);
+        awardPoints(pointsEarned);
       }
     } else {
       playErrorSound();
@@ -821,7 +872,7 @@ export function useMemoryGame() {
       setLives(remainingLives);
 
       if (remainingLives <= 0) {
-        triggerGameOver(stats.maxStreak);
+        triggerGameOver(maxStreakRef.current);
       }
     }
   }, [
@@ -831,7 +882,6 @@ export function useMemoryGame() {
     triggerHaptic,
     matrixTargets,
     playTileTone,
-    stats.maxStreak,
     multiplier,
     difficultyBonus,
     awardPoints,
@@ -878,17 +928,15 @@ export function useMemoryGame() {
           const nextStreak = streakRef.current + 1;
           streakRef.current = nextStreak;
           setStreak(nextStreak);
-          const updatedMaxStreak = Math.max(stats.maxStreak, nextStreak);
+          maxStreakRef.current = Math.max(maxStreakRef.current, nextStreak);
 
           setStats((prev) => ({
             ...prev,
             correctClicks: prev.correctClicks + 1,
-            maxStreak: updatedMaxStreak
+            maxStreak: Math.max(prev.maxStreak, nextStreak)
           }));
 
           const matchPoints = Math.round(150 * multiplier * difficultyBonus);
-          awardPoints(matchPoints);
-
           const remainingUnmatched = updatedCards.filter(
             (c) => !c.isMatched && c.pairId !== first.pairId && c.pairId !== -1
           );
@@ -896,8 +944,13 @@ export function useMemoryGame() {
           if (remainingUnmatched.length === 0) {
             setStatus('roundSuccess');
             triggerConfetti();
-            const clearBonus = Math.round(200 * levelRef.current * difficultyBonus);
-            awardPoints(clearBonus);
+            const elapsedMs = Date.now() - userTurnStartRef.current;
+            const parMs = Math.floor(totalTiles / 2) * 2800;
+            const isFast = userTurnStartRef.current > 0 && elapsedMs <= parMs;
+            const speedFactor = isFast ? 1.25 : 1;
+            const clearBonus = Math.round(200 * levelRef.current * difficultyBonus * speedFactor);
+            awardPoints(matchPoints + clearBonus, isFast);
+
             setLives((l) => Math.min(3, l + 1));
             setStats((prev) => ({ ...prev, roundsCompleted: prev.roundsCompleted + 1 }));
             recordRoundInCareer(levelRef.current);
@@ -906,6 +959,8 @@ export function useMemoryGame() {
             scheduleTimeout(() => {
               startMatchRound(currentLvl + 1);
             }, 1150);
+          } else {
+            awardPoints(matchPoints);
           }
         }, 320);
       } else {
@@ -924,7 +979,7 @@ export function useMemoryGame() {
           const remainingLives = lives - 1;
           setLives(remainingLives);
           if (remainingLives <= 0) {
-            triggerGameOver(stats.maxStreak);
+            triggerGameOver(maxStreakRef.current);
           }
         }, 720);
       }
@@ -937,9 +992,9 @@ export function useMemoryGame() {
     triggerHaptic,
     scheduleTimeout,
     playSuccessSound,
-    stats.maxStreak,
     multiplier,
     difficultyBonus,
+    totalTiles,
     awardPoints,
     triggerConfetti,
     recordRoundInCareer,
@@ -976,12 +1031,16 @@ export function useMemoryGame() {
     scoreRef.current = 0;
     levelRef.current = 1;
     streakRef.current = 0;
+    maxStreakRef.current = 0;
+    seqInputRef.current = [];
+    userTurnStartRef.current = 0;
     setStatus('idle');
     setScore(0);
     setLevel(1);
     setStreak(0);
     setLives(3);
     setMistakeFlash(false);
+    setScorePopup(null);
     setActiveTiles([]);
     setPlayerInputSequence([]);
     setTargetSequence([]);
@@ -990,15 +1049,20 @@ export function useMemoryGame() {
     setFlippedCards([]);
   }, [clearAllTimers]);
 
-  // Theme changer with brief toast
+  // Theme changer with isolated toast timer
   const cycleTheme = useCallback(() => {
     const keys = Object.keys(THEMES);
     const currentIndex = keys.indexOf(themeKey);
-    const nextKey = keys[(currentIndex + 1) % keys.length];
+    const nextIdx = (currentIndex + 1) % keys.length;
+    const nextKey = keys[nextIdx];
     setThemeKey(nextKey);
-    setThemeToast(THEMES[nextKey].name);
-    scheduleTimeout(() => setThemeToast(null), 1600);
-  }, [themeKey, scheduleTimeout]);
+    setThemeToast(`${THEMES[nextKey].name} (${nextIdx + 1}/${keys.length})`);
+    if (themeToastTimerRef.current) clearTimeout(themeToastTimerRef.current);
+    themeToastTimerRef.current = setTimeout(() => {
+      setThemeToast(null);
+      themeToastTimerRef.current = null;
+    }, 1600);
+  }, [themeKey]);
 
   // Compute round progress for UI bar
   const roundProgress = useMemo(() => {

@@ -47,6 +47,12 @@ export default function GameStats({
     ? Math.min(100, Math.round((roundProgress.current / roundProgress.total) * 100))
     : 0;
 
+  const showStepDots =
+    showProgress &&
+    (mode === 'sequence' || mode === 'reverse') &&
+    roundProgress.total <= 12 &&
+    status === 'userTurn';
+
   return (
     <div className="stats-container">
       {/* Sleek Integrated Status Bar */}
@@ -107,7 +113,23 @@ export default function GameStats({
           </div>
         </div>
 
-        {showProgress && (
+        {showStepDots ? (
+          <div className="status-step-dots" aria-hidden="true">
+            {[...Array(roundProgress.total)].map((_, idx) => (
+              <span
+                key={idx}
+                className={`step-dot ${idx < roundProgress.current ? 'filled' : idx === roundProgress.current ? 'next' : ''}`}
+                style={
+                  idx < roundProgress.current
+                    ? { background: theme.secondary, boxShadow: `0 0 6px ${theme.secondary}` }
+                    : idx === roundProgress.current
+                      ? { borderColor: theme.primary }
+                      : {}
+                }
+              />
+            ))}
+          </div>
+        ) : showProgress && (
           <div className="status-progress-track">
             <div
               className="status-progress-fill"
@@ -127,9 +149,12 @@ export default function GameStats({
             <span
               key={scorePopup.id}
               className="floating-score-pill"
-              style={{ color: theme.secondary, textShadow: `0 0 12px ${theme.glow}` }}
+              style={{
+                color: scorePopup.isSpeedBonus ? '#fbbf24' : theme.secondary,
+                textShadow: `0 0 12px ${theme.glow}`
+              }}
             >
-              +{scorePopup.points}
+              +{scorePopup.points}{scorePopup.isSpeedBonus ? ' ⚡' : ''}
             </span>
           )}
           <div className="stat-top">
