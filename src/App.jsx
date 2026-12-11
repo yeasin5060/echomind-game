@@ -20,9 +20,15 @@ export default function App() {
     setDifficulty,
     soundEnabled,
     setSoundEnabled,
+    soundStyle,
+    cycleSoundStyle,
     theme,
+    themeKey,
     themeToast,
+    achievementToast,
+    selectTheme,
     cycleTheme,
+    themes,
     status,
     countdown,
     score,
@@ -141,7 +147,20 @@ export default function App() {
           style={{ borderColor: `${theme.primary}66`, boxShadow: `0 8px 24px ${theme.glow}` }}
         >
           <span className="theme-toast-dot" style={{ background: theme.primary }} />
-          Theme: {themeToast}
+          {themeToast}
+        </div>
+      )}
+
+      {achievementToast && (
+        <div
+          className="achievement-toast"
+          style={{ borderColor: '#f59e0b88', boxShadow: '0 10px 30px rgba(245, 158, 11, 0.35)' }}
+        >
+          <span className="ach-toast-icon">🏆</span>
+          <div className="ach-toast-body">
+            <span className="ach-toast-kicker">Achievement Unlocked</span>
+            <span className="ach-toast-title">{achievementToast.title}</span>
+          </div>
         </div>
       )}
 
@@ -150,6 +169,8 @@ export default function App() {
           theme={theme}
           soundEnabled={soundEnabled}
           setSoundEnabled={setSoundEnabled}
+          soundStyle={soundStyle}
+          onCycleSoundStyle={cycleSoundStyle}
           cycleTheme={cycleTheme}
           onOpenHelp={() => setShowHelp(true)}
           onOpenProfile={() => setShowProfile(true)}
@@ -214,6 +235,9 @@ export default function App() {
           stats={stats}
           mode={mode}
           theme={theme}
+          themes={themes}
+          themeKey={themeKey}
+          onSelectTheme={selectTheme}
           onRestart={startGame}
           onResume={togglePause}
           onQuitToMenu={resetGame}

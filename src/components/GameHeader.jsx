@@ -1,9 +1,12 @@
-import { Volume2, VolumeX, Palette, HelpCircle, RotateCcw, Brain, Sparkles, Trophy } from 'lucide-react';
+import { Volume2, VolumeX, Palette, HelpCircle, RotateCcw, Brain, Sparkles, Trophy, Music2 } from 'lucide-react';
+import { SOUND_STYLES } from '../hooks/useMemoryGame';
 
 export default function GameHeader({
   theme,
   soundEnabled,
   setSoundEnabled,
+  soundStyle,
+  onCycleSoundStyle,
   cycleTheme,
   onOpenHelp,
   onOpenProfile,
@@ -76,6 +79,19 @@ export default function GameHeader({
         >
           <Trophy size={15} color="#f59e0b" />
         </button>
+
+        {soundEnabled && (
+          <button
+            type="button"
+            className="action-btn"
+            onClick={onCycleSoundStyle}
+            title={`Sound Style: ${SOUND_STYLES[soundStyle]?.name || 'Crystal'}`}
+            aria-label="Cycle Sound Style"
+            style={{ color: theme.primary }}
+          >
+            <Music2 size={15} />
+          </button>
+        )}
 
         <button
           type="button"

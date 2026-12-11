@@ -1,32 +1,34 @@
 import { useEffect, useCallback } from 'react';
 import { Check, X } from 'lucide-react';
 
-// Geometric glyphs for tiles
-const TILE_GLYPHS = ['▲', '◆', '●', '✦', '★', '⬡', '◈', '❖', '✺', '■', '▼', '◀', '▶', '✷', '✸', '⬢'];
+// Geometric glyphs for tiles (up to 5x5 = 25)
+const TILE_GLYPHS = [
+  '▲', '◆', '●', '✦', '★',
+  '⬡', '◈', '❖', '✺', '■',
+  '▼', '◀', '▶', '✷', '✸',
+  '⬢', '✧', '◉', '◇', '✚',
+  '✖', '✪', '✹', '✴', '❋'
+];
 
-// Keyboard key mappings
+// Keyboard key mappings (none overlap with H=hint or P=pause)
 const KEY_MAP_3X3 = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
 const KEY_MAP_3X3_KEYS = ['q', 'w', 'e', 'a', 's', 'd', 'z', 'x', 'c'];
 const KEY_MAP_4X4 = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'q', 'w', 'e', 'r', 't', 'y'];
+const KEY_MAP_5X5 = [
+  '1', '2', '3', '4', '5',
+  '6', '7', '8', '9', '0',
+  'q', 'w', 'e', 'r', 't',
+  'a', 's', 'd', 'f', 'g',
+  'z', 'x', 'c', 'v', 'b'
+];
 
-// Distinct vibrant tile hues for harmonious visual echo
+// Distinct vibrant tile hues for harmonious visual echo (25 hues)
 const TILE_HUES = [
-  '#ec4899', // Pink
-  '#8b5cf6', // Violet
-  '#3b82f6', // Blue
-  '#06b6d4', // Cyan
-  '#10b981', // Emerald
-  '#84cc16', // Lime
-  '#f59e0b', // Amber
-  '#f97316', // Orange
-  '#d946ef', // Fuchsia
-  '#6366f1', // Indigo
-  '#14b8a6', // Teal
-  '#eab308', // Yellow
-  '#ef4444', // Red
-  '#a855f7', // Purple
-  '#0ea5e9', // Sky
-  '#22c55e'  // Green
+  '#ec4899', '#8b5cf6', '#3b82f6', '#06b6d4', '#10b981',
+  '#84cc16', '#f59e0b', '#f97316', '#d946ef', '#6366f1',
+  '#14b8a6', '#eab308', '#ef4444', '#a855f7', '#0ea5e9',
+  '#22c55e', '#fb7185', '#38bdf8', '#c084fc', '#2dd4bf',
+  '#facc15', '#fb923c', '#818cf8', '#34d399', '#f472b6'
 ];
 
 export default function MemoryGrid({
@@ -64,6 +66,11 @@ export default function MemoryGrid({
       if (idx !== -1 && idx < 16) {
         onTileClick(idx);
       }
+    } else if (gridSize === 5) {
+      const idx = KEY_MAP_5X5.indexOf(key);
+      if (idx !== -1 && idx < 25) {
+        onTileClick(idx);
+      }
     }
   }, [status, gridSize, onTileClick]);
 
@@ -75,6 +82,9 @@ export default function MemoryGrid({
   const getKeyLabel = (index) => {
     if (gridSize === 3) {
       return `${index + 1}`;
+    }
+    if (gridSize === 5) {
+      return KEY_MAP_5X5[index]?.toUpperCase() || '';
     }
     return KEY_MAP_4X4[index]?.toUpperCase() || '';
   };

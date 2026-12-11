@@ -142,9 +142,19 @@ export default function GameControls({
                 type="button"
                 className={`pill-btn ${gridSize === 4 ? 'active' : ''}`}
                 onClick={() => setGridSize(4)}
+                title="4x4 Pro Grid (+25% Score)"
                 style={gridSize === 4 ? { borderColor: theme.secondary, color: theme.secondary } : {}}
               >
                 4 × 4
+              </button>
+              <button
+                type="button"
+                className={`pill-btn ${gridSize === 5 ? 'active' : ''}`}
+                onClick={() => setGridSize(5)}
+                title="5x5 Grandmaster Grid (+50% Score)"
+                style={gridSize === 5 ? { borderColor: theme.secondary, color: theme.secondary } : {}}
+              >
+                5 × 5
               </button>
             </div>
           </div>

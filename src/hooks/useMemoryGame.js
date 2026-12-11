@@ -1,24 +1,30 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import confetti from 'canvas-confetti';
 
-// Musical scale for tile tones (Pentatonic Major / Ambient Synth scale for harmonious sound)
+// Musical scale for tile tones (Pentatonic Major across 3+ octaves for up to 5x5 = 25 tiles)
 const TILE_FREQUENCIES = [
-  261.63, // C4
-  293.66, // D4
-  329.63, // E4
-  392.00, // G4
-  440.00, // A4
-  523.25, // C5
-  587.33, // D5
-  659.25, // E5
-  783.99, // G5
-  880.00, // A5
-  1046.50, // C6
-  1174.66, // D6
-  1318.51, // E6
-  1567.98, // G6
-  1760.00, // A6
-  2093.00  // C7
+  261.63, 293.66, 329.63, 392.00, 440.00,
+  523.25, 587.33, 659.25, 783.99, 880.00,
+  1046.50, 1174.66, 1318.51, 1567.98, 1760.00,
+  2093.00, 2349.32, 2637.02, 3135.96, 3520.00,
+  391.99, 493.88, 554.37, 739.99, 987.77
+];
+
+export const SOUND_STYLES = {
+  crystal: { id: 'crystal', name: 'Crystal', wave: 'triangle' },
+  ambient: { id: 'ambient', name: 'Ambient', wave: 'sine' },
+  retro: { id: 'retro', name: '8-Bit Retro', wave: 'square' }
+};
+
+export const ACHIEVEMENTS = [
+  { id: 'first_echo', title: 'First Sync', desc: 'Complete your first round' },
+  { id: 'streak_5', title: 'Flow State', desc: 'Reach a 5x hit streak' },
+  { id: 'streak_15', title: 'Unstoppable', desc: 'Reach a 15x hit streak' },
+  { id: 'level_5', title: 'Memory Surge', desc: 'Reach Level 5 in any mode' },
+  { id: 'reverse_pro', title: 'Backward Mind', desc: 'Reach Level 4 in Reverse' },
+  { id: 'grid_5x5', title: 'Grandmaster Board', desc: 'Clear a round on 5x5 grid' },
+  { id: 'speed_3', title: 'Lightning Recall', desc: '3 Speed Bonuses in one run' },
+  { id: 'score_5k', title: 'Neural Elite', desc: 'Score 5,000+ in one game' }
 ];
 
 export const GAME_MODES = ['sequence', 'reverse', 'matrix', 'match'];
@@ -137,6 +143,9 @@ const DEFAULT_CAREER = {
   totalRounds: 0,
   totalScore: 0,
   bestStreak: 0,
+  dailyStreak: 0,
+  dailyLastDate: null,
+  unlockedAchievements: [],
   bestLevels: {
     sequence: 0,
     reverse: 0,
@@ -144,6 +153,23 @@ const DEFAULT_CAREER = {
     match: 0
   }
 };
+
+function getTodayDateStr() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function getYesterdayDateStr() {
+  const d = new Date();
+  d.setDate(d.getDate() - 1);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
 
 function loadHighScores() {
   const scores = {};
@@ -192,18 +218,23 @@ export function useMemoryGame() {
   });
   const [gridSize, setGridSize] = useState(() => {
     const saved = parseInt(localStorage.getItem('echomind_grid') || '3', 10);
-    return saved === 4 ? 4 : 3;
+    return [3, 4, 5].includes(saved) ? saved : 3;
   });
   const [difficulty, setDifficulty] = useState(() => {
     const saved = localStorage.getItem('echomind_difficulty');
     return ['relaxed', 'standard', 'hyper'].includes(saved) ? saved : 'standard';
   });
   const [soundEnabled, setSoundEnabled] = useState(() => localStorage.getItem('echomind_sound') !== 'false');
+  const [soundStyle, setSoundStyle] = useState(() => {
+    const saved = localStorage.getItem('echomind_sound_style');
+    return saved && SOUND_STYLES[saved] ? saved : 'crystal';
+  });
   const [themeKey, setThemeKey] = useState(() => {
     const saved = localStorage.getItem('echomind_theme_v3');
     return saved && THEMES[saved] ? saved : 'studio';
   });
   const [themeToast, setThemeToast] = useState(null);
+  const [achievementToast, setAchievementToast] = useState(null);
 
   // Game Loop State
   // Statuses: 'idle' | 'countdown' | 'demonstrating' | 'userTurn' | 'roundSuccess' | 'gameOver' | 'paused'
@@ -255,6 +286,12 @@ export function useMemoryGame() {
     return 1;
   }, [difficulty]);
 
+  const gridBonus = useMemo(() => {
+    if (gridSize === 5) return 1.5;
+    if (gridSize === 4) return 1.25;
+    return 1;
+  }, [gridSize]);
+
   const totalTiles = gridSize * gridSize;
 
   // Refs for audio, timers, and latest state
@@ -262,13 +299,20 @@ export function useMemoryGame() {
   const timersRef = useRef({ timeouts: new Set(), intervals: new Set() });
   const tileFlashTimerRef = useRef(null);
   const themeToastTimerRef = useRef(null);
+  const achievementToastTimerRef = useRef(null);
   const popupTimerRef = useRef(null);
   const scoreRef = useRef(0);
   const levelRef = useRef(1);
   const streakRef = useRef(0);
   const maxStreakRef = useRef(0);
+  const speedBonusCountRef = useRef(0);
   const seqInputRef = useRef([]);
   const userTurnStartRef = useRef(0);
+  const unlockedRef = useRef(new Set(career.unlockedAchievements || []));
+
+  useEffect(() => {
+    unlockedRef.current = new Set(career.unlockedAchievements || []);
+  }, [career.unlockedAchievements]);
 
   useEffect(() => {
     scoreRef.current = score;
@@ -312,6 +356,7 @@ export function useMemoryGame() {
     return () => {
       clearAllTimers();
       if (themeToastTimerRef.current) clearTimeout(themeToastTimerRef.current);
+      if (achievementToastTimerRef.current) clearTimeout(achievementToastTimerRef.current);
       if (popupTimerRef.current) clearTimeout(popupTimerRef.current);
     };
   }, [clearAllTimers]);
@@ -320,6 +365,10 @@ export function useMemoryGame() {
   useEffect(() => {
     localStorage.setItem('echomind_sound', soundEnabled.toString());
   }, [soundEnabled]);
+
+  useEffect(() => {
+    localStorage.setItem('echomind_sound_style', soundStyle);
+  }, [soundStyle]);
 
   useEffect(() => {
     localStorage.setItem('echomind_theme_v3', themeKey);
@@ -397,8 +446,16 @@ export function useMemoryGame() {
 
   const playTileTone = useCallback((tileIndex) => {
     const freq = TILE_FREQUENCIES[tileIndex % TILE_FREQUENCIES.length] || 440;
-    playTone(freq, 0.3, 'triangle');
-  }, [playTone]);
+    const style = SOUND_STYLES[soundStyle] || SOUND_STYLES.crystal;
+    if (style.id === 'retro') {
+      playTone(freq, 0.18, 'square');
+    } else if (style.id === 'ambient') {
+      playTone(freq, 0.42, 'sine');
+      playTone(freq * 1.5, 0.25, 'sine');
+    } else {
+      playTone(freq, 0.3, 'triangle');
+    }
+  }, [playTone, soundStyle]);
 
   const playSuccessSound = useCallback(() => {
     if (!soundEnabled) return;
@@ -460,11 +517,62 @@ export function useMemoryGame() {
     });
   }, [mode]);
 
+  const showAchievementToast = useCallback((ach) => {
+    if (achievementToastTimerRef.current) clearTimeout(achievementToastTimerRef.current);
+    setAchievementToast(ach);
+    playTone(880, 0.14, 'sine');
+    scheduleTimeout(() => playTone(1174.66, 0.22, 'sine'), 90);
+    achievementToastTimerRef.current = setTimeout(() => {
+      setAchievementToast(null);
+      achievementToastTimerRef.current = null;
+    }, 2800);
+  }, [playTone, scheduleTimeout]);
+
+  const checkAchievements = useCallback((ctx) => {
+    const unlocked = unlockedRef.current;
+    const newlyUnlocked = [];
+
+    const tryUnlock = (id, cond) => {
+      if (cond && !unlocked.has(id)) {
+        unlocked.add(id);
+        const found = ACHIEVEMENTS.find((a) => a.id === id);
+        if (found) newlyUnlocked.push(found);
+      }
+    };
+
+    tryUnlock('first_echo', ctx.roundCleared);
+    tryUnlock('streak_5', (ctx.streak || 0) >= 5);
+    tryUnlock('streak_15', (ctx.streak || 0) >= 15);
+    tryUnlock('level_5', (ctx.level || 0) >= 5);
+    tryUnlock('reverse_pro', ctx.mode === 'reverse' && (ctx.level || 0) >= 4);
+    tryUnlock('grid_5x5', ctx.roundCleared && ctx.gridSize === 5);
+    tryUnlock('speed_3', speedBonusCountRef.current >= 3);
+    tryUnlock('score_5k', (ctx.score || 0) >= 5000);
+
+    if (newlyUnlocked.length > 0) {
+      const nextList = Array.from(unlocked);
+      setCareer((prev) => {
+        const updated = { ...prev, unlockedAchievements: nextList };
+        localStorage.setItem('echomind_career_v1', JSON.stringify(updated));
+        return updated;
+      });
+      showAchievementToast(newlyUnlocked[0]);
+    }
+  }, [showAchievementToast]);
+
   const recordRoundInCareer = useCallback((clearedLevel) => {
+    const today = getTodayDateStr();
+    const yesterday = getYesterdayDateStr();
     setCareer((prev) => {
+      let nextDaily = prev.dailyStreak || 0;
+      if (prev.dailyLastDate !== today) {
+        nextDaily = prev.dailyLastDate === yesterday ? nextDaily + 1 : 1;
+      }
       const updated = {
         ...prev,
         totalRounds: prev.totalRounds + 1,
+        dailyStreak: nextDaily,
+        dailyLastDate: today,
         bestLevels: {
           ...prev.bestLevels,
           [mode]: Math.max(prev.bestLevels[mode] || 0, clearedLevel)
@@ -476,12 +584,20 @@ export function useMemoryGame() {
   }, [mode]);
 
   const finalizeGameInCareer = useCallback((finalScore, maxRunStreak, reachedLevel) => {
+    const today = getTodayDateStr();
+    const yesterday = getYesterdayDateStr();
     setCareer((prev) => {
+      let nextDaily = prev.dailyStreak || 0;
+      if (prev.dailyLastDate !== today) {
+        nextDaily = prev.dailyLastDate === yesterday ? nextDaily + 1 : 1;
+      }
       const updated = {
         ...prev,
         gamesPlayed: prev.gamesPlayed + 1,
         totalScore: prev.totalScore + finalScore,
         bestStreak: Math.max(prev.bestStreak, maxRunStreak),
+        dailyStreak: nextDaily,
+        dailyLastDate: today,
         bestLevels: {
           ...prev.bestLevels,
           [mode]: Math.max(prev.bestLevels[mode] || 0, reachedLevel)
@@ -498,6 +614,7 @@ export function useMemoryGame() {
       zeroScores[m] = 0;
       localStorage.removeItem(`echomind_highscore_${m}`);
     });
+    unlockedRef.current = new Set();
     setHighScores(zeroScores);
     setCareer(DEFAULT_CAREER);
     localStorage.removeItem('echomind_career_v1');
@@ -601,10 +718,12 @@ export function useMemoryGame() {
     setCards(deck);
     setFlippedCards([]);
 
-    const isLargeGrid = gridSize >= 4;
-    let basePreview = isLargeGrid ? 2400 : 1600;
-    if (difficulty === 'relaxed') basePreview = isLargeGrid ? 3100 : 2100;
-    if (difficulty === 'hyper') basePreview = isLargeGrid ? 1650 : 1100;
+    let basePreview = gridSize === 5 ? 3100 : gridSize === 4 ? 2400 : 1600;
+    if (difficulty === 'relaxed') {
+      basePreview = gridSize === 5 ? 3800 : gridSize === 4 ? 3100 : 2100;
+    } else if (difficulty === 'hyper') {
+      basePreview = gridSize === 5 ? 2100 : gridSize === 4 ? 1650 : 1100;
+    }
     const previewDuration = Math.max(850, basePreview - (nextLevel - 1) * 90);
 
     scheduleTimeout(() => {
@@ -624,6 +743,7 @@ export function useMemoryGame() {
     levelRef.current = 1;
     streakRef.current = 0;
     maxStreakRef.current = 0;
+    speedBonusCountRef.current = 0;
     seqInputRef.current = [];
     userTurnStartRef.current = 0;
 
@@ -771,13 +891,24 @@ export function useMemoryGame() {
       const elapsedMs = Date.now() - userTurnStartRef.current;
       const parMs = targetSequence.length * 900 + 800;
       const isFast = userTurnStartRef.current > 0 && elapsedMs <= parMs;
+      if (isFast) speedBonusCountRef.current += 1;
       const speedFactor = isFast ? 1.25 : 1;
 
       const modeWeight = mode === 'reverse' ? 135 : 100;
-      const pointsEarned = Math.round(modeWeight * targetSequence.length * multiplier * difficultyBonus * speedFactor);
+      const pointsEarned = Math.round(
+        modeWeight * targetSequence.length * multiplier * difficultyBonus * gridBonus * speedFactor
+      );
       awardPoints(pointsEarned, isFast);
       setStats((prev) => ({ ...prev, roundsCompleted: prev.roundsCompleted + 1 }));
       recordRoundInCareer(levelRef.current);
+      checkAchievements({
+        roundCleared: true,
+        streak: nextStreak,
+        level: levelRef.current,
+        mode,
+        gridSize,
+        score: scoreRef.current
+      });
 
       if ((levelRef.current + 1) % 5 === 0) {
         triggerConfetti();
@@ -791,6 +922,15 @@ export function useMemoryGame() {
       scheduleTimeout(() => {
         startSequenceRound(currentLvl + 1, targetSequence);
       }, 850);
+    } else {
+      checkAchievements({
+        roundCleared: false,
+        streak: nextStreak,
+        level: levelRef.current,
+        mode,
+        gridSize,
+        score: scoreRef.current
+      });
     }
   }, [
     status,
@@ -808,8 +948,11 @@ export function useMemoryGame() {
     playSuccessSound,
     multiplier,
     difficultyBonus,
+    gridBonus,
+    gridSize,
     awardPoints,
     recordRoundInCareer,
+    checkAchievements,
     triggerConfetti,
     startSequenceRound
   ]);
@@ -845,12 +988,21 @@ export function useMemoryGame() {
         const elapsedMs = Date.now() - userTurnStartRef.current;
         const parMs = matrixTargets.size * 950 + 900;
         const isFast = userTurnStartRef.current > 0 && elapsedMs <= parMs;
-        const clearBonus = isFast ? Math.round(75 * multiplier * difficultyBonus) : 0;
-        const pointsEarned = Math.round(50 * multiplier * difficultyBonus) + clearBonus;
+        if (isFast) speedBonusCountRef.current += 1;
+        const clearBonus = isFast ? Math.round(75 * multiplier * difficultyBonus * gridBonus) : 0;
+        const pointsEarned = Math.round(50 * multiplier * difficultyBonus * gridBonus) + clearBonus;
         awardPoints(pointsEarned, isFast);
 
         setStats((prev) => ({ ...prev, roundsCompleted: prev.roundsCompleted + 1 }));
         recordRoundInCareer(levelRef.current);
+        checkAchievements({
+          roundCleared: true,
+          streak: nextStreak,
+          level: levelRef.current,
+          mode,
+          gridSize,
+          score: scoreRef.current
+        });
         if ((levelRef.current + 1) % 4 === 0) triggerConfetti();
 
         const currentLvl = levelRef.current;
@@ -858,8 +1010,16 @@ export function useMemoryGame() {
           startMatrixRound(currentLvl + 1);
         }, 850);
       } else {
-        const pointsEarned = Math.round(50 * multiplier * difficultyBonus);
+        const pointsEarned = Math.round(50 * multiplier * difficultyBonus * gridBonus);
         awardPoints(pointsEarned);
+        checkAchievements({
+          roundCleared: false,
+          streak: nextStreak,
+          level: levelRef.current,
+          mode,
+          gridSize,
+          score: scoreRef.current
+        });
       }
     } else {
       playErrorSound();
@@ -884,9 +1044,13 @@ export function useMemoryGame() {
     playTileTone,
     multiplier,
     difficultyBonus,
+    gridBonus,
+    gridSize,
+    mode,
     awardPoints,
     playSuccessSound,
     recordRoundInCareer,
+    checkAchievements,
     triggerConfetti,
     scheduleTimeout,
     startMatrixRound,
@@ -936,7 +1100,7 @@ export function useMemoryGame() {
             maxStreak: Math.max(prev.maxStreak, nextStreak)
           }));
 
-          const matchPoints = Math.round(150 * multiplier * difficultyBonus);
+          const matchPoints = Math.round(150 * multiplier * difficultyBonus * gridBonus);
           const remainingUnmatched = updatedCards.filter(
             (c) => !c.isMatched && c.pairId !== first.pairId && c.pairId !== -1
           );
@@ -947,13 +1111,22 @@ export function useMemoryGame() {
             const elapsedMs = Date.now() - userTurnStartRef.current;
             const parMs = Math.floor(totalTiles / 2) * 2800;
             const isFast = userTurnStartRef.current > 0 && elapsedMs <= parMs;
+            if (isFast) speedBonusCountRef.current += 1;
             const speedFactor = isFast ? 1.25 : 1;
-            const clearBonus = Math.round(200 * levelRef.current * difficultyBonus * speedFactor);
+            const clearBonus = Math.round(200 * levelRef.current * difficultyBonus * gridBonus * speedFactor);
             awardPoints(matchPoints + clearBonus, isFast);
 
             setLives((l) => Math.min(3, l + 1));
             setStats((prev) => ({ ...prev, roundsCompleted: prev.roundsCompleted + 1 }));
             recordRoundInCareer(levelRef.current);
+            checkAchievements({
+              roundCleared: true,
+              streak: nextStreak,
+              level: levelRef.current,
+              mode,
+              gridSize,
+              score: scoreRef.current
+            });
 
             const currentLvl = levelRef.current;
             scheduleTimeout(() => {
@@ -961,6 +1134,14 @@ export function useMemoryGame() {
             }, 1150);
           } else {
             awardPoints(matchPoints);
+            checkAchievements({
+              roundCleared: false,
+              streak: nextStreak,
+              level: levelRef.current,
+              mode,
+              gridSize,
+              score: scoreRef.current
+            });
           }
         }, 320);
       } else {
@@ -994,10 +1175,14 @@ export function useMemoryGame() {
     playSuccessSound,
     multiplier,
     difficultyBonus,
+    gridBonus,
+    gridSize,
+    mode,
     totalTiles,
     awardPoints,
     triggerConfetti,
     recordRoundInCareer,
+    checkAchievements,
     startMatchRound,
     playErrorSound,
     triggerMistakeFlash,
@@ -1032,6 +1217,7 @@ export function useMemoryGame() {
     levelRef.current = 1;
     streakRef.current = 0;
     maxStreakRef.current = 0;
+    speedBonusCountRef.current = 0;
     seqInputRef.current = [];
     userTurnStartRef.current = 0;
     setStatus('idle');
@@ -1049,20 +1235,42 @@ export function useMemoryGame() {
     setFlippedCards([]);
   }, [clearAllTimers]);
 
-  // Theme changer with isolated toast timer
-  const cycleTheme = useCallback(() => {
+  // Direct theme setter & cycler
+  const selectTheme = useCallback((key) => {
+    if (!THEMES[key]) return;
     const keys = Object.keys(THEMES);
-    const currentIndex = keys.indexOf(themeKey);
-    const nextIdx = (currentIndex + 1) % keys.length;
-    const nextKey = keys[nextIdx];
-    setThemeKey(nextKey);
-    setThemeToast(`${THEMES[nextKey].name} (${nextIdx + 1}/${keys.length})`);
+    const idx = keys.indexOf(key);
+    setThemeKey(key);
+    setThemeToast(`${THEMES[key].name} (${idx + 1}/${keys.length})`);
     if (themeToastTimerRef.current) clearTimeout(themeToastTimerRef.current);
     themeToastTimerRef.current = setTimeout(() => {
       setThemeToast(null);
       themeToastTimerRef.current = null;
     }, 1600);
-  }, [themeKey]);
+  }, []);
+
+  const cycleTheme = useCallback(() => {
+    const keys = Object.keys(THEMES);
+    const currentIndex = keys.indexOf(themeKey);
+    const nextIdx = (currentIndex + 1) % keys.length;
+    selectTheme(keys[nextIdx]);
+  }, [themeKey, selectTheme]);
+
+  // Cycle sound synthesizer style
+  const cycleSoundStyle = useCallback(() => {
+    const keys = Object.keys(SOUND_STYLES);
+    const idx = keys.indexOf(soundStyle);
+    const nextKey = keys[(idx + 1) % keys.length];
+    setSoundStyle(nextKey);
+    setThemeToast(`Sound: ${SOUND_STYLES[nextKey].name}`);
+    if (themeToastTimerRef.current) clearTimeout(themeToastTimerRef.current);
+    themeToastTimerRef.current = setTimeout(() => {
+      setThemeToast(null);
+      themeToastTimerRef.current = null;
+    }, 1500);
+    const wave = SOUND_STYLES[nextKey].wave;
+    playTone(523.25, 0.2, wave);
+  }, [soundStyle, playTone]);
 
   // Compute round progress for UI bar
   const roundProgress = useMemo(() => {
@@ -1092,9 +1300,13 @@ export function useMemoryGame() {
     setDifficulty,
     soundEnabled,
     setSoundEnabled,
+    soundStyle,
+    cycleSoundStyle,
     theme: THEMES[themeKey] || THEMES.studio,
     themeKey,
     themeToast,
+    achievementToast,
+    selectTheme,
     cycleTheme,
     themes: THEMES,
 
@@ -1109,6 +1321,7 @@ export function useMemoryGame() {
     streak,
     multiplier,
     difficultyBonus,
+    gridBonus,
     lives,
     hintAvailable,
     mistakeFlash,

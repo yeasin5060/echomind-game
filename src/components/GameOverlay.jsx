@@ -13,7 +13,7 @@ import {
   Sparkles,
   Trash2
 } from 'lucide-react';
-import { getNeuralRank } from '../hooks/useMemoryGame';
+import { getNeuralRank, ACHIEVEMENTS } from '../hooks/useMemoryGame';
 
 const MODE_LABELS = {
   sequence: 'Sequence',
@@ -22,7 +22,17 @@ const MODE_LABELS = {
   match: 'Pairs'
 };
 
-function ProfileModal({ career, highScores, mode, theme, onResetCareer, onCloseProfile }) {
+function ProfileModal({
+  career,
+  highScores,
+  mode,
+  theme,
+  themes,
+  themeKey,
+  onSelectTheme,
+  onResetCareer,
+  onCloseProfile
+}) {
   const [confirmReset, setConfirmReset] = useState(false);
   const { current: rank, next: nextRank } = getNeuralRank(career.totalScore);
   const rankProgress = nextRank
@@ -33,6 +43,7 @@ function ProfileModal({ career, highScores, mode, theme, onResetCareer, onCloseP
         )
       )
     : 100;
+  const unlockedSet = new Set(career.unlockedAchievements || []);
 
   return (
     <div className="overlay-backdrop" onClick={onCloseProfile}>
@@ -59,7 +70,14 @@ function ProfileModal({ career, highScores, mode, theme, onResetCareer, onCloseP
               <Sparkles size={15} color={rank.color} />
               <span className="rank-name" style={{ color: rank.color }}>{rank.name}</span>
             </div>
-            <span className="rank-total">{career.totalScore.toLocaleString()} XP</span>
+            <div className="rank-right-meta">
+              {(career.dailyStreak || 0) > 0 && (
+                <span className="daily-streak-pill" title="Daily Training Streak">
+                  <Flame size={11} color="#f97316" /> {career.dailyStreak}d
+                </span>
+              )}
+              <span className="rank-total">{career.totalScore.toLocaleString()} XP</span>
+            </div>
           </div>
           <div className="rank-progress-track">
             <div
@@ -71,6 +89,27 @@ function ProfileModal({ career, highScores, mode, theme, onResetCareer, onCloseP
             {nextRank
               ? `${(nextRank.minScore - career.totalScore).toLocaleString()} XP to ${nextRank.name}`
               : 'Maximum Neural Rank Achieved!'}
+          </div>
+        </div>
+
+        {/* Direct Theme Swatches */}
+        <div className="theme-swatches-row">
+          <span className="swatch-label">Theme</span>
+          <div className="theme-swatches">
+            {themes && Object.values(themes).map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                className={`theme-swatch-btn ${t.id === themeKey ? 'active' : ''}`}
+                onClick={() => onSelectTheme(t.id)}
+                title={t.name}
+                aria-label={`Select ${t.name} theme`}
+                style={{
+                  background: `linear-gradient(135deg, ${t.primary}, ${t.secondary})`,
+                  borderColor: t.id === themeKey ? '#fff' : 'transparent'
+                }}
+              />
+            ))}
           </div>
         </div>
 
@@ -102,6 +141,33 @@ function ProfileModal({ career, highScores, mode, theme, onResetCareer, onCloseP
           <div className="mini-stat stacked">
             <span className="mini-stat-label">Best Streak</span>
             <span className="mini-stat-val">{career.bestStreak}</span>
+          </div>
+        </div>
+
+        {/* Achievements Showcase */}
+        <div className="achievements-section">
+          <div className="achievements-header">
+            <span>Achievements</span>
+            <span className="ach-count">{unlockedSet.size}/{ACHIEVEMENTS.length}</span>
+          </div>
+          <div className="achievements-grid">
+            {ACHIEVEMENTS.map((ach) => {
+              const isUnlocked = unlockedSet.has(ach.id);
+              return (
+                <div
+                  key={ach.id}
+                  className={`ach-card ${isUnlocked ? 'unlocked' : 'locked'}`}
+                  title={ach.desc}
+                  style={isUnlocked ? { borderColor: `${theme.primary}60` } : {}}
+                >
+                  <Award size={13} color={isUnlocked ? '#f59e0b' : '#64748b'} />
+                  <div className="ach-text">
+                    <span className="ach-title">{ach.title}</span>
+                    <span className="ach-desc">{ach.desc}</span>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
 
@@ -151,6 +217,9 @@ export default function GameOverlay({
   stats,
   mode,
   theme,
+  themes,
+  themeKey,
+  onSelectTheme,
   onRestart,
   onResume,
   onQuitToMenu,
@@ -246,6 +315,9 @@ export default function GameOverlay({
         highScores={highScores}
         mode={mode}
         theme={theme}
+        themes={themes}
+        themeKey={themeKey}
+        onSelectTheme={onSelectTheme}
         onResetCareer={onResetCareer}
         onCloseProfile={onCloseProfile}
       />

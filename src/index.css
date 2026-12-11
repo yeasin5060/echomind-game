@@ -746,6 +746,24 @@ button {
   font-size: clamp(14px, 3.2vh, 20px);
 }
 
+.grid-5x5 {
+  gap: clamp(4px, 1.1vw, 7px);
+}
+
+.grid-5x5 .tile-glyph {
+  font-size: clamp(12px, 2.5vh, 17px);
+}
+
+.grid-5x5 .card-symbol {
+  font-size: clamp(13px, 2.7vh, 18px);
+}
+
+.grid-5x5 .tile-key-hint {
+  font-size: 7.5px;
+  bottom: 2px;
+  right: 3px;
+}
+
 .tile-key-hint {
   position: absolute;
   bottom: 3px;
@@ -1319,6 +1337,52 @@ button {
   border-radius: 50%;
 }
 
+/* Achievement Unlocked Toast */
+.achievement-toast {
+  position: fixed;
+  top: max(54px, calc(var(--safe-top) + 42px));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 65;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  background: rgba(15, 23, 42, 0.95);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid;
+  border-radius: var(--radius-md);
+  padding: 7px 14px;
+  color: var(--text-primary);
+  pointer-events: none;
+  animation: toastSlide 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ach-toast-icon {
+  font-size: 16px;
+  line-height: 1;
+}
+
+.ach-toast-body {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  line-height: 1.15;
+}
+
+.ach-toast-kicker {
+  font-size: 9.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #fbbf24;
+}
+
+.ach-toast-title {
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
 @keyframes toastSlide {
   from { opacity: 0; transform: translate(-50%, -8px); }
   to { opacity: 1; transform: translate(-50%, 0); }
@@ -1377,6 +1441,139 @@ button {
 .rank-sub {
   font-size: 11px;
   color: var(--text-muted);
+}
+
+.rank-right-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.daily-streak-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #fb923c;
+  background: rgba(249, 115, 22, 0.14);
+  border: 1px solid rgba(249, 115, 22, 0.35);
+  border-radius: var(--radius-full);
+  padding: 1px 6px;
+}
+
+.theme-swatches-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-sm);
+  padding: 6px 10px;
+}
+
+.swatch-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.theme-swatches {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.theme-swatch-btn {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  padding: 0;
+}
+
+.theme-swatch-btn:hover {
+  transform: scale(1.16);
+}
+
+.theme-swatch-btn.active {
+  transform: scale(1.15);
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.4);
+}
+
+.achievements-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.achievements-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--text-muted);
+}
+
+.ach-count {
+  font-family: var(--font-mono);
+  color: var(--text-secondary);
+}
+
+.achievements-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 5px;
+}
+
+.ach-card {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--card-border);
+  background: rgba(255, 255, 255, 0.025);
+  text-align: left;
+}
+
+.ach-card.locked {
+  opacity: 0.45;
+}
+
+.ach-card.unlocked {
+  background: rgba(255, 255, 255, 0.055);
+}
+
+.ach-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ach-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ach-desc {
+  font-size: 9.5px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .mode-records-grid {
