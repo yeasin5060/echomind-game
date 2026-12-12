@@ -332,7 +332,7 @@ export default function GameOverlay({
           className="countdown-ring"
           style={{ borderColor: theme.primary, boxShadow: `0 0 50px ${theme.glow}` }}
         >
-          <span className="countdown-number" style={{ color: theme.primary }}>
+          <span key={countdown} className="countdown-number" style={{ color: theme.primary }}>
             {countdown > 0 ? countdown : 'ECHO!'}
           </span>
         </div>

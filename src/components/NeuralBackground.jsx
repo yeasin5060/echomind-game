@@ -34,6 +34,8 @@ export default function NeuralBackground({
   const ripplesRef = useRef([]);
   const sparksRef = useRef([]);
   const signalsRef = useRef([]);
+  const beamsRef = useRef([]);
+  const cometsRef = useRef([]);
   const pointerRef = useRef({ x: -999, y: -999, active: false });
   const prevStatusRef = useRef(status);
   const prevActiveKeyRef = useRef('');
@@ -48,6 +50,19 @@ export default function NeuralBackground({
     const h = window.innerHeight;
     const cx = w * 0.5;
     const cy = h * 0.5;
+
+    if (status === 'countdown' && prevStatusRef.current !== 'countdown') {
+      ripplesRef.current.push({
+        x: cx,
+        y: cy,
+        radius: 140,
+        maxRadius: Math.max(w, h) * 0.45,
+        speed: 4.5,
+        alpha: 0.45,
+        color: theme.primary,
+        lineWidth: 1.8
+      });
+    }
 
     if (status === 'roundSuccess' && prevStatusRef.current !== 'roundSuccess') {
       ripplesRef.current.push(
@@ -139,7 +154,7 @@ export default function NeuralBackground({
     const cols = gridSize || 3;
     const boardSpread = Math.min(w, h) * 0.34;
 
-    activeTiles.slice(0, 4).forEach((tileIndex) => {
+    activeTiles.slice(0, 5).forEach((tileIndex) => {
       const col = tileIndex % cols;
       const row = Math.floor(tileIndex / cols);
       const normX = cols > 1 ? col / (cols - 1) - 0.5 : 0;
@@ -147,27 +162,36 @@ export default function NeuralBackground({
       const px = w * 0.5 + normX * boardSpread;
       const py = h * 0.5 + normY * boardSpread;
 
+      beamsRef.current.push({
+        x1: w * 0.5,
+        y1: h * 0.5,
+        x2: px,
+        y2: py,
+        alpha: 0.55,
+        color: theme.secondary
+      });
+
       ripplesRef.current.push({
         x: px,
         y: py,
         radius: 12,
-        maxRadius: 190,
-        speed: 4.2,
-        alpha: 0.48,
+        maxRadius: 210,
+        speed: 4.4,
+        alpha: 0.52,
         color: theme.primary,
-        lineWidth: 1.8
+        lineWidth: 1.9
       });
 
-      for (let s = 0; s < 5; s++) {
+      for (let s = 0; s < 6; s++) {
         const angle = Math.random() * Math.PI * 2;
-        const speed = 1.2 + Math.random() * 2.2;
+        const speed = 1.3 + Math.random() * 2.4;
         sparksRef.current.push({
           x: px,
           y: py,
           vx: Math.cos(angle) * speed,
           vy: Math.sin(angle) * speed,
-          size: 1.3 + Math.random() * 1.6,
-          alpha: 0.78,
+          size: 1.3 + Math.random() * 1.7,
+          alpha: 0.82,
           decay: 0.94,
           color: s % 2 === 0 ? theme.secondary : theme.primary
         });
@@ -388,20 +412,91 @@ export default function NeuralBackground({
         signalsRef.current = activeSignals;
       }
 
-      // Draw glowing nodes
+      // Draw glowing nodes (combo fever adds subtle accent halo)
+      const isFever = curMult >= 3 && !curMistake;
       for (let i = 0; i < nodes.length; i++) {
         const n = nodes[i];
         const pulse = 0.65 + 0.35 * Math.sin(n.phase + time);
         const nodeColor = curMistake
           ? '#ef4444'
-          : n.isAccent
-            ? curTheme.secondary
-            : curTheme.primary;
+          : isFever && i % 5 === 0
+            ? curTheme.accent
+            : n.isAccent
+              ? curTheme.secondary
+              : curTheme.primary;
+
+        if (isFever && i % 5 === 0) {
+          ctx.beginPath();
+          ctx.fillStyle = hexToRgba(curTheme.accent, 0.16 * pulse);
+          ctx.arc(n.x, n.y, n.baseRadius * 2.6, 0, Math.PI * 2);
+          ctx.fill();
+        }
 
         ctx.beginPath();
         ctx.fillStyle = hexToRgba(nodeColor, 0.36 * pulse + 0.16);
         ctx.arc(n.x, n.y, n.baseRadius * (0.9 + pulse * 0.35), 0, Math.PI * 2);
         ctx.fill();
+      }
+
+      // Occasional sleek diagonal neural comets
+      if (!prefersReducedMotion && curStatus !== 'paused' && frameCount % 160 === 40 && cometsRef.current.length < 3) {
+        const fromLeft = Math.random() < 0.5;
+        cometsRef.current.push({
+          x: fromLeft ? -40 : width + 40,
+          y: Math.random() * height * 0.65,
+          vx: (fromLeft ? 1 : -1) * (3.6 + Math.random() * 2.2),
+          vy: 1.4 + Math.random() * 1.4,
+          alpha: 0.5,
+          color: Math.random() < 0.5 ? curTheme.secondary : curTheme.primary
+        });
+      }
+
+      if (cometsRef.current.length > 0) {
+        const activeComets = [];
+        for (let i = 0; i < cometsRef.current.length; i++) {
+          const c = cometsRef.current[i];
+          c.x += c.vx;
+          c.y += c.vy;
+          c.alpha *= 0.992;
+
+          if (c.x > -80 && c.x < width + 80 && c.y < height + 80 && c.alpha > 0.04) {
+            const tailX = c.x - c.vx * 11;
+            const tailY = c.y - c.vy * 11;
+            const grad = ctx.createLinearGradient(c.x, c.y, tailX, tailY);
+            grad.addColorStop(0, hexToRgba(c.color, c.alpha));
+            grad.addColorStop(1, hexToRgba(c.color, 0));
+            ctx.beginPath();
+            ctx.strokeStyle = grad;
+            ctx.lineWidth = 1.8;
+            ctx.moveTo(c.x, c.y);
+            ctx.lineTo(tailX, tailY);
+            ctx.stroke();
+            activeComets.push(c);
+          }
+        }
+        cometsRef.current = activeComets;
+      }
+
+      // Draw energy beams firing to activated tiles
+      if (beamsRef.current.length > 0) {
+        const nextBeams = [];
+        for (let i = 0; i < beamsRef.current.length; i++) {
+          const b = beamsRef.current[i];
+          b.alpha *= 0.9;
+          if (b.alpha > 0.03) {
+            const grad = ctx.createLinearGradient(b.x1, b.y1, b.x2, b.y2);
+            grad.addColorStop(0, hexToRgba(b.color, 0.05));
+            grad.addColorStop(1, hexToRgba(b.color, b.alpha));
+            ctx.beginPath();
+            ctx.strokeStyle = grad;
+            ctx.lineWidth = 2;
+            ctx.moveTo(b.x1, b.y1);
+            ctx.lineTo(b.x2, b.y2);
+            ctx.stroke();
+            nextBeams.push(b);
+          }
+        }
+        beamsRef.current = nextBeams.slice(-16);
       }
 
       // Draw spark bursts

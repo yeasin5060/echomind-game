@@ -93,6 +93,7 @@ export default function MemoryGrid({
   if (mode === 'match' && cards && cards.length === totalTiles) {
     return (
       <div
+        key={`${mode}-${gridSize}`}
         className={`memory-grid grid-${gridSize}x${gridSize} match-grid grid-status-${status}`}
         style={{
           '--grid-cols': gridSize,
@@ -102,17 +103,20 @@ export default function MemoryGrid({
         {cards.map((card, index) => {
           const isFlipped = card.isFlipped || card.isMatched;
           const cardHue = card.pairId >= 0 ? TILE_HUES[card.pairId % TILE_HUES.length] : theme.primary;
+          const row = Math.floor(index / gridSize);
+          const col = index % gridSize;
 
           return (
             <button
               key={card.id || index}
               type="button"
-              className={`memory-tile card-tile ${isFlipped ? 'flipped' : ''} ${card.isMatched ? 'matched' : ''}`}
+              className={`memory-tile card-tile tile-enter ${isFlipped ? 'flipped' : ''} ${card.isMatched ? 'matched' : ''}`}
               onClick={() => onTileClick(index)}
               disabled={status !== 'userTurn' || card.isMatched || card.isFlipped}
               aria-label={card.pairId === -1 ? 'Bonus Wild Card' : `Card ${index + 1}`}
               style={{
                 '--card-hue': cardHue,
+                '--enter-delay': `${(row + col) * 32}ms`,
                 boxShadow: isFlipped ? `0 0 18px ${cardHue}60` : 'none'
               }}
             >
@@ -148,6 +152,7 @@ export default function MemoryGrid({
   // Render Sequence, Reverse & Matrix Modes
   return (
     <div
+      key={`${mode}-${gridSize}`}
       className={`memory-grid grid-${gridSize}x${gridSize} grid-status-${status}`}
       style={{
         '--grid-cols': gridSize,
@@ -158,12 +163,15 @@ export default function MemoryGrid({
         const isActive = activeTiles.includes(index);
         const tileHue = TILE_HUES[index % TILE_HUES.length];
         const glyph = TILE_GLYPHS[index % TILE_GLYPHS.length];
+        const row = Math.floor(index / gridSize);
+        const col = index % gridSize;
 
         const isMatrixFound = mode === 'matrix' && matrixFound?.has(index);
         const isMatrixMistake = mode === 'matrix' && matrixMistakes?.has(index);
 
         let dynamicStyle = {
-          '--tile-hue': tileHue
+          '--tile-hue': tileHue,
+          '--enter-delay': `${(row + col) * 32}ms`
         };
 
         if (isActive) {
@@ -194,7 +202,7 @@ export default function MemoryGrid({
           <button
             key={index}
             type="button"
-            className={`memory-tile ${isActive ? 'tile-active' : ''} ${isMatrixFound ? 'tile-found' : ''} ${isMatrixMistake ? 'tile-mistake' : ''}`}
+            className={`memory-tile tile-enter ${isActive ? 'tile-active' : ''} ${isMatrixFound ? 'tile-found' : ''} ${isMatrixMistake ? 'tile-mistake' : ''}`}
             onClick={() => onTileClick(index)}
             disabled={status !== 'userTurn' || isMatrixFound || isMatrixMistake}
             style={dynamicStyle}
@@ -215,7 +223,12 @@ export default function MemoryGrid({
               <span className="tile-key-hint">{getKeyLabel(index)}</span>
             </div>
 
-            {isActive && <div className="tile-ripple" style={{ borderColor: tileHue }} />}
+            {isActive && (
+              <>
+                <div className="tile-ripple" style={{ borderColor: tileHue }} />
+                <div className="tile-ripple tile-ripple-outer" style={{ borderColor: '#ffffff' }} />
+              </>
+            )}
           </button>
         );
       })}
