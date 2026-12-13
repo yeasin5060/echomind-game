@@ -1,4 +1,4 @@
-import { Play, Pause, RotateCcw, Lightbulb, Grid3X3, Zap, Shield, Flame } from 'lucide-react';
+import { Play, Pause, RotateCcw, Lightbulb, Grid3X3, Zap, Shield, Flame, Calendar } from 'lucide-react';
 
 export default function GameControls({
   status,
@@ -8,6 +8,9 @@ export default function GameControls({
   setGridSize,
   difficulty,
   setDifficulty,
+  dailyMode,
+  setDailyMode,
+  dailyBestToday,
   hintAvailable,
   onStart,
   onReplaySequence,
@@ -23,18 +26,46 @@ export default function GameControls({
       {/* Primary Action Buttons */}
       <div className="primary-actions">
         {!isGameActive ? (
-          <button
-            type="button"
-            className="btn btn-primary start-btn pulse-glow"
-            onClick={onStart}
-            style={{
-              background: `linear-gradient(135deg, ${theme.primary}, ${theme.secondary})`,
-              boxShadow: `0 0 20px ${theme.glow}`
-            }}
-          >
-            <Play size={18} fill="currentColor" />
-            <span>{status === 'gameOver' ? 'Play Again' : 'Initiate Echo'}</span>
-          </button>
+          <div className="start-action-row">
+            <button
+              type="button"
+              className="btn btn-primary start-btn pulse-glow"
+              onClick={onStart}
+              style={{
+                background: dailyMode
+                  ? `linear-gradient(135deg, #f59e0b, ${theme.primary})`
+                  : `linear-gradient(135deg, ${theme.primary}, ${theme.secondary})`,
+                boxShadow: `0 0 20px ${theme.glow}`
+              }}
+            >
+              <Play size={18} fill="currentColor" />
+              <span>
+                {status === 'gameOver'
+                  ? 'Play Again'
+                  : dailyMode
+                    ? 'Start Daily Sync'
+                    : 'Initiate Echo'}
+              </span>
+            </button>
+
+            {status === 'idle' && (
+              <button
+                type="button"
+                className={`btn daily-toggle-btn ${dailyMode ? 'active' : ''}`}
+                onClick={() => setDailyMode(!dailyMode)}
+                title={
+                  dailyMode
+                    ? `Daily Challenge active (+30% score)${dailyBestToday > 0 ? ` · Today's Best: ${dailyBestToday}` : ''}`
+                    : 'Toggle Daily Seeded Challenge (+30% Score)'
+                }
+                aria-pressed={dailyMode}
+                style={dailyMode ? { borderColor: '#f59e0b', color: '#fbbf24', background: 'rgba(245, 158, 11, 0.16)' } : {}}
+              >
+                <Calendar size={15} />
+                <span>Daily</span>
+              </button>
+            )}
+          </div>
         ) : (
           <div className="ingame-action-group">
             <button

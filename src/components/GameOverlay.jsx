@@ -11,7 +11,10 @@ import {
   HelpCircle,
   Home,
   Sparkles,
-  Trash2
+  Trash2,
+  Share2,
+  Check,
+  Clock
 } from 'lucide-react';
 import { getNeuralRank, ACHIEVEMENTS } from '../hooks/useMemoryGame';
 
@@ -206,6 +209,145 @@ function ProfileModal({
   );
 }
 
+function GameOverModal({
+  score,
+  highScore,
+  level,
+  stats,
+  mode,
+  gridSize,
+  difficulty,
+  dailyMode,
+  theme,
+  onRestart,
+  onQuitToMenu
+}) {
+  const [copied, setCopied] = useState(false);
+
+  const isNewRecord = score > 0 && score >= highScore;
+  const accuracy = stats.totalClicks > 0
+    ? Math.round((stats.correctClicks / stats.totalClicks) * 100)
+    : 100;
+  const avgRoundSec = stats.roundsCompleted > 0 && stats.totalResponseMs > 0
+    ? `${(stats.totalResponseMs / stats.roundsCompleted / 1000).toFixed(1)}s`
+    : '—';
+
+  const handleShare = async () => {
+    const modeName = MODE_LABELS[mode] || 'Memory';
+    const diffLabel = difficulty === 'relaxed' ? 'Zen' : difficulty === 'hyper' ? 'Hyper' : 'Normal';
+    const dailyTag = dailyMode ? ' [Daily]' : '';
+    const text = `EchoMind${dailyTag} | ${modeName} (${gridSize}x${gridSize} · ${diffLabel}) | Lv.${level} | Score: ${score.toLocaleString()} | Accuracy: ${accuracy}% | Max Streak: ${stats.maxStreak}`;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1800);
+      }
+    } catch {
+      // Clipboard fallback no-op
+    }
+  };
+
+  return (
+    <div className="overlay-backdrop">
+      <div className="overlay-modal game-over-modal">
+        {isNewRecord && (
+          <div className="new-record-badge pulse-glow" style={{ background: theme.accent }}>
+            <Award size={15} /> NEW {MODE_LABELS[mode]?.toUpperCase()} RECORD!
+          </div>
+        )}
+
+        <h2 className="modal-heading">Mind Disrupted</h2>
+        <p className="modal-sub">
+          {MODE_LABELS[mode]} neural sync lost at Level {level}
+        </p>
+
+        <div className="score-spotlight" style={{ borderColor: theme.primary }}>
+          <span className="spotlight-label">Final Score</span>
+          <span className="spotlight-value" style={{ color: theme.primary }}>
+            {score.toLocaleString()}
+          </span>
+        </div>
+
+        <div className="modal-stats-matrix">
+          <div className="mini-stat">
+            <span className="mini-stat-label">
+              <Trophy size={14} color="#f59e0b" /> Best
+            </span>
+            <span className="mini-stat-val">{highScore.toLocaleString()}</span>
+          </div>
+
+          <div className="mini-stat">
+            <span className="mini-stat-label">
+              <Target size={14} color="#06b6d4" /> Accuracy
+            </span>
+            <span className="mini-stat-val">{accuracy}%</span>
+          </div>
+
+          <div className="mini-stat">
+            <span className="mini-stat-label">
+              <Flame size={14} color="#f97316" /> Max Streak
+            </span>
+            <span className="mini-stat-val">{stats.maxStreak}</span>
+          </div>
+
+          <div className="mini-stat">
+            <span className="mini-stat-label">
+              <Clock size={14} color="#38bdf8" /> Avg Speed
+            </span>
+            <span className="mini-stat-val">{avgRoundSec}</span>
+          </div>
+
+          <div className="mini-stat">
+            <span className="mini-stat-label">
+              <Zap size={14} color="#8b5cf6" /> Rounds
+            </span>
+            <span className="mini-stat-val">{stats.roundsCompleted}</span>
+          </div>
+
+          <div className="mini-stat">
+            <span className="mini-stat-label">
+              <Award size={14} color="#10b981" /> Grid
+            </span>
+            <span className="mini-stat-val">{gridSize}×{gridSize}</span>
+          </div>
+        </div>
+
+        <div className="modal-buttons-stack">
+          <button
+            type="button"
+            className="btn btn-primary retry-btn pulse-glow"
+            onClick={onRestart}
+            style={{
+              background: `linear-gradient(135deg, ${theme.primary}, ${theme.secondary})`,
+              boxShadow: `0 0 20px ${theme.glow}`
+            }}
+          >
+            <RotateCcw size={17} /> Re-Synchronize (Play Again)
+          </button>
+          <div className="modal-buttons">
+            <button
+              type="button"
+              className="btn btn-secondary menu-return-btn"
+              onClick={handleShare}
+            >
+              {copied ? <Check size={15} color="#10b981" /> : <Share2 size={15} />}
+              <span>{copied ? 'Copied!' : 'Share Score'}</span>
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary menu-return-btn"
+              onClick={onQuitToMenu}
+            >
+              <Home size={15} /> Menu
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function GameOverlay({
   status,
   countdown,
@@ -216,6 +358,9 @@ export default function GameOverlay({
   level,
   stats,
   mode,
+  gridSize,
+  difficulty,
+  dailyMode,
   theme,
   themes,
   themeKey,
@@ -229,10 +374,6 @@ export default function GameOverlay({
   showHelp,
   showProfile
 }) {
-  const isNewRecord = score > 0 && score >= highScore;
-  const accuracy = stats.totalClicks > 0
-    ? Math.round((stats.correctClicks / stats.totalClicks) * 100)
-    : 100;
 
   // Render Help Modal
   if (showHelp) {
@@ -379,78 +520,19 @@ export default function GameOverlay({
   // Render Game Over
   if (status === 'gameOver') {
     return (
-      <div className="overlay-backdrop">
-        <div className="overlay-modal game-over-modal">
-          {isNewRecord && (
-            <div className="new-record-badge pulse-glow" style={{ background: theme.accent }}>
-              <Award size={15} /> NEW {MODE_LABELS[mode]?.toUpperCase()} RECORD!
-            </div>
-          )}
-
-          <h2 className="modal-heading">Mind Disrupted</h2>
-          <p className="modal-sub">
-            {MODE_LABELS[mode]} neural sync lost at Level {level}
-          </p>
-
-          <div className="score-spotlight" style={{ borderColor: theme.primary }}>
-            <span className="spotlight-label">Final Score</span>
-            <span className="spotlight-value" style={{ color: theme.primary }}>
-              {score.toLocaleString()}
-            </span>
-          </div>
-
-          <div className="modal-stats-matrix">
-            <div className="mini-stat">
-              <span className="mini-stat-label">
-                <Trophy size={14} color="#f59e0b" /> Best
-              </span>
-              <span className="mini-stat-val">{highScore.toLocaleString()}</span>
-            </div>
-
-            <div className="mini-stat">
-              <span className="mini-stat-label">
-                <Target size={14} color="#06b6d4" /> Accuracy
-              </span>
-              <span className="mini-stat-val">{accuracy}%</span>
-            </div>
-
-            <div className="mini-stat">
-              <span className="mini-stat-label">
-                <Flame size={14} color="#f97316" /> Max Streak
-              </span>
-              <span className="mini-stat-val">{stats.maxStreak}</span>
-            </div>
-
-            <div className="mini-stat">
-              <span className="mini-stat-label">
-                <Zap size={14} color="#8b5cf6" /> Rounds
-              </span>
-              <span className="mini-stat-val">{stats.roundsCompleted}</span>
-            </div>
-          </div>
-
-          <div className="modal-buttons-stack">
-            <button
-              type="button"
-              className="btn btn-primary retry-btn pulse-glow"
-              onClick={onRestart}
-              style={{
-                background: `linear-gradient(135deg, ${theme.primary}, ${theme.secondary})`,
-                boxShadow: `0 0 20px ${theme.glow}`
-              }}
-            >
-              <RotateCcw size={17} /> Re-Synchronize (Play Again)
-            </button>
-            <button
-              type="button"
-              className="btn btn-secondary menu-return-btn"
-              onClick={onQuitToMenu}
-            >
-              <Home size={15} /> Change Mode / Settings
-            </button>
-          </div>
-        </div>
-      </div>
+      <GameOverModal
+        score={score}
+        highScore={highScore}
+        level={level}
+        stats={stats}
+        mode={mode}
+        gridSize={gridSize}
+        difficulty={difficulty}
+        dailyMode={dailyMode}
+        theme={theme}
+        onRestart={onRestart}
+        onQuitToMenu={onQuitToMenu}
+      />
     );
   }
 

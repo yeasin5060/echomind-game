@@ -351,6 +351,18 @@ button {
   white-space: nowrap;
 }
 
+.daily-header-badge {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  padding: 1.5px 6px;
+  border-radius: var(--radius-full);
+  background: rgba(245, 158, 11, 0.18);
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  color: #fbbf24;
+  white-space: nowrap;
+}
+
 .header-actions {
   display: flex;
   align-items: center;
@@ -941,6 +953,31 @@ button {
 .primary-actions {
   display: flex;
   width: 100%;
+}
+
+.start-action-row {
+  display: flex;
+  width: 100%;
+  gap: 6px;
+}
+
+.start-action-row .start-btn {
+  flex: 1;
+}
+
+.daily-toggle-btn {
+  flex: 0 0 auto;
+  background: var(--card-bg);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--card-border);
+  color: var(--text-secondary);
+  padding: 10px 13px;
+  font-size: 13px;
+}
+
+.daily-toggle-btn:hover {
+  color: var(--text-primary);
+  border-color: var(--card-border-hover);
 }
 
 .btn {

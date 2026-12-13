@@ -18,6 +18,9 @@ export default function App() {
     setGridSize,
     difficulty,
     setDifficulty,
+    dailyMode,
+    setDailyMode,
+    dailyBestToday,
     soundEnabled,
     setSoundEnabled,
     soundStyle,
@@ -176,6 +179,7 @@ export default function App() {
           onOpenProfile={() => setShowProfile(true)}
           onReset={resetGame}
           mode={mode}
+          dailyMode={dailyMode}
           status={status}
         />
 
@@ -216,6 +220,9 @@ export default function App() {
           setGridSize={setGridSize}
           difficulty={difficulty}
           setDifficulty={setDifficulty}
+          dailyMode={dailyMode}
+          setDailyMode={setDailyMode}
+          dailyBestToday={dailyBestToday}
           hintAvailable={hintAvailable}
           onStart={startGame}
           onReplaySequence={replaySequence}
@@ -234,6 +241,9 @@ export default function App() {
           level={level}
           stats={stats}
           mode={mode}
+          gridSize={gridSize}
+          difficulty={difficulty}
+          dailyMode={dailyMode}
           theme={theme}
           themes={themes}
           themeKey={themeKey}

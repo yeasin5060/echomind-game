@@ -145,6 +145,8 @@ const DEFAULT_CAREER = {
   bestStreak: 0,
   dailyStreak: 0,
   dailyLastDate: null,
+  dailyBestDate: null,
+  dailyBestScore: 0,
   unlockedAchievements: [],
   bestLevels: {
     sequence: 0,
@@ -153,6 +155,21 @@ const DEFAULT_CAREER = {
     match: 0
   }
 };
+
+// Deterministic seeded PRNG for Daily Challenge mode
+function createSeededRng(seedStr) {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < seedStr.length; i++) {
+    h ^= seedStr.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return function next() {
+    h = (h + 0x6d2b79f5) | 0;
+    let t = Math.imul(h ^ (h >>> 15), 1 | h);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
 
 function getTodayDateStr() {
   const now = new Date();
@@ -224,6 +241,7 @@ export function useMemoryGame() {
     const saved = localStorage.getItem('echomind_difficulty');
     return ['relaxed', 'standard', 'hyper'].includes(saved) ? saved : 'standard';
   });
+  const [dailyMode, setDailyMode] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(() => localStorage.getItem('echomind_sound') !== 'false');
   const [soundStyle, setSoundStyle] = useState(() => {
     const saved = localStorage.getItem('echomind_sound_style');
@@ -269,7 +287,8 @@ export function useMemoryGame() {
     totalClicks: 0,
     correctClicks: 0,
     maxStreak: 0,
-    roundsCompleted: 0
+    roundsCompleted: 0,
+    totalResponseMs: 0
   });
 
   const highScore = highScores[mode] || 0;
@@ -292,6 +311,8 @@ export function useMemoryGame() {
     return 1;
   }, [gridSize]);
 
+  const dailyBonus = dailyMode ? 1.3 : 1;
+
   const totalTiles = gridSize * gridSize;
 
   // Refs for audio, timers, and latest state
@@ -308,6 +329,7 @@ export function useMemoryGame() {
   const speedBonusCountRef = useRef(0);
   const seqInputRef = useRef([]);
   const userTurnStartRef = useRef(0);
+  const pausedAtRef = useRef(0);
   const unlockedRef = useRef(new Set(career.unlockedAchievements || []));
 
   useEffect(() => {
@@ -598,6 +620,10 @@ export function useMemoryGame() {
         bestStreak: Math.max(prev.bestStreak, maxRunStreak),
         dailyStreak: nextDaily,
         dailyLastDate: today,
+        dailyBestDate: dailyMode ? today : prev.dailyBestDate,
+        dailyBestScore: dailyMode
+          ? Math.max(prev.dailyBestDate === today ? (prev.dailyBestScore || 0) : 0, finalScore)
+          : (prev.dailyBestDate === today ? (prev.dailyBestScore || 0) : 0),
         bestLevels: {
           ...prev.bestLevels,
           [mode]: Math.max(prev.bestLevels[mode] || 0, reachedLevel)
@@ -606,7 +632,7 @@ export function useMemoryGame() {
       localStorage.setItem('echomind_career_v1', JSON.stringify(updated));
       return updated;
     });
-  }, [mode]);
+  }, [mode, dailyMode]);
 
   const resetCareer = useCallback(() => {
     const zeroScores = {};
@@ -659,11 +685,14 @@ export function useMemoryGame() {
   // Start a new round of Sequence / Reverse mode
   const startSequenceRound = useCallback((nextLevel = 1, currentSeq = []) => {
     setLevel(nextLevel);
-    const nextTile = Math.floor(Math.random() * totalTiles);
+    const rng = dailyMode
+      ? createSeededRng(`${getTodayDateStr()}-${mode}-${gridSize}-${difficulty}-${nextLevel}`)
+      : Math.random;
+    const nextTile = Math.floor(rng() * totalTiles);
     const updatedSequence = [...currentSeq, nextTile];
     setTargetSequence(updatedSequence);
     playSequenceAnimation(updatedSequence, nextLevel);
-  }, [totalTiles, playSequenceAnimation]);
+  }, [totalTiles, playSequenceAnimation, dailyMode, mode, gridSize, difficulty]);
 
   // Start a new round of Matrix Mode
   const startMatrixRound = useCallback((nextLevel = 1) => {
@@ -672,10 +701,13 @@ export function useMemoryGame() {
     setMatrixFound(new Set());
     setMatrixMistakes(new Set());
 
+    const rng = dailyMode
+      ? createSeededRng(`${getTodayDateStr()}-${mode}-${gridSize}-${difficulty}-${nextLevel}`)
+      : Math.random;
     const targetCount = Math.min(totalTiles - 2, 2 + Math.floor(nextLevel * 0.7));
     const targetSet = new Set();
     while (targetSet.size < targetCount) {
-      targetSet.add(Math.floor(Math.random() * totalTiles));
+      targetSet.add(Math.floor(rng() * totalTiles));
     }
     setMatrixTargets(targetSet);
     setActiveTiles(Array.from(targetSet));
@@ -690,7 +722,7 @@ export function useMemoryGame() {
       userTurnStartRef.current = Date.now();
       setStatus('userTurn');
     }, flashDuration);
-  }, [totalTiles, difficulty, scheduleTimeout]);
+  }, [totalTiles, difficulty, scheduleTimeout, dailyMode, mode, gridSize]);
 
   // Start a new round of Match Mode (with grid-aware Memorize Preview)
   const startMatchRound = useCallback((nextLevel = 1) => {
@@ -710,8 +742,11 @@ export function useMemoryGame() {
       deck.push({ id: `${nextLevel}-wild`, value: '⚡', pairId: -1, isFlipped: true, isMatched: true });
     }
 
+    const rng = dailyMode
+      ? createSeededRng(`${getTodayDateStr()}-${mode}-${gridSize}-${difficulty}-${nextLevel}`)
+      : Math.random;
     for (let i = deck.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
+      const j = Math.floor(rng() * (i + 1));
       [deck[i], deck[j]] = [deck[j], deck[i]];
     }
 
@@ -733,7 +768,7 @@ export function useMemoryGame() {
       userTurnStartRef.current = Date.now();
       setStatus('userTurn');
     }, previewDuration);
-  }, [totalTiles, gridSize, difficulty, scheduleTimeout]);
+  }, [totalTiles, gridSize, difficulty, scheduleTimeout, dailyMode, mode]);
 
   // Start or restart a game
   const startGame = useCallback(() => {
@@ -764,7 +799,8 @@ export function useMemoryGame() {
       totalClicks: 0,
       correctClicks: 0,
       maxStreak: 0,
-      roundsCompleted: 0
+      roundsCompleted: 0,
+      totalResponseMs: 0
     });
 
     setStatus('countdown');
@@ -896,10 +932,14 @@ export function useMemoryGame() {
 
       const modeWeight = mode === 'reverse' ? 135 : 100;
       const pointsEarned = Math.round(
-        modeWeight * targetSequence.length * multiplier * difficultyBonus * gridBonus * speedFactor
+        modeWeight * targetSequence.length * multiplier * difficultyBonus * gridBonus * dailyBonus * speedFactor
       );
       awardPoints(pointsEarned, isFast);
-      setStats((prev) => ({ ...prev, roundsCompleted: prev.roundsCompleted + 1 }));
+      setStats((prev) => ({
+        ...prev,
+        roundsCompleted: prev.roundsCompleted + 1,
+        totalResponseMs: prev.totalResponseMs + (userTurnStartRef.current > 0 ? Math.max(0, elapsedMs) : 0)
+      }));
       recordRoundInCareer(levelRef.current);
       checkAchievements({
         roundCleared: true,
@@ -949,6 +989,7 @@ export function useMemoryGame() {
     multiplier,
     difficultyBonus,
     gridBonus,
+    dailyBonus,
     gridSize,
     awardPoints,
     recordRoundInCareer,
@@ -989,11 +1030,15 @@ export function useMemoryGame() {
         const parMs = matrixTargets.size * 950 + 900;
         const isFast = userTurnStartRef.current > 0 && elapsedMs <= parMs;
         if (isFast) speedBonusCountRef.current += 1;
-        const clearBonus = isFast ? Math.round(75 * multiplier * difficultyBonus * gridBonus) : 0;
-        const pointsEarned = Math.round(50 * multiplier * difficultyBonus * gridBonus) + clearBonus;
+        const clearBonus = isFast ? Math.round(75 * multiplier * difficultyBonus * gridBonus * dailyBonus) : 0;
+        const pointsEarned = Math.round(50 * multiplier * difficultyBonus * gridBonus * dailyBonus) + clearBonus;
         awardPoints(pointsEarned, isFast);
 
-        setStats((prev) => ({ ...prev, roundsCompleted: prev.roundsCompleted + 1 }));
+        setStats((prev) => ({
+          ...prev,
+          roundsCompleted: prev.roundsCompleted + 1,
+          totalResponseMs: prev.totalResponseMs + (userTurnStartRef.current > 0 ? Math.max(0, elapsedMs) : 0)
+        }));
         recordRoundInCareer(levelRef.current);
         checkAchievements({
           roundCleared: true,
@@ -1010,7 +1055,7 @@ export function useMemoryGame() {
           startMatrixRound(currentLvl + 1);
         }, 850);
       } else {
-        const pointsEarned = Math.round(50 * multiplier * difficultyBonus * gridBonus);
+        const pointsEarned = Math.round(50 * multiplier * difficultyBonus * gridBonus * dailyBonus);
         awardPoints(pointsEarned);
         checkAchievements({
           roundCleared: false,
@@ -1045,6 +1090,7 @@ export function useMemoryGame() {
     multiplier,
     difficultyBonus,
     gridBonus,
+    dailyBonus,
     gridSize,
     mode,
     awardPoints,
@@ -1100,7 +1146,7 @@ export function useMemoryGame() {
             maxStreak: Math.max(prev.maxStreak, nextStreak)
           }));
 
-          const matchPoints = Math.round(150 * multiplier * difficultyBonus * gridBonus);
+          const matchPoints = Math.round(150 * multiplier * difficultyBonus * gridBonus * dailyBonus);
           const remainingUnmatched = updatedCards.filter(
             (c) => !c.isMatched && c.pairId !== first.pairId && c.pairId !== -1
           );
@@ -1113,11 +1159,15 @@ export function useMemoryGame() {
             const isFast = userTurnStartRef.current > 0 && elapsedMs <= parMs;
             if (isFast) speedBonusCountRef.current += 1;
             const speedFactor = isFast ? 1.25 : 1;
-            const clearBonus = Math.round(200 * levelRef.current * difficultyBonus * gridBonus * speedFactor);
+            const clearBonus = Math.round(200 * levelRef.current * difficultyBonus * gridBonus * dailyBonus * speedFactor);
             awardPoints(matchPoints + clearBonus, isFast);
 
             setLives((l) => Math.min(3, l + 1));
-            setStats((prev) => ({ ...prev, roundsCompleted: prev.roundsCompleted + 1 }));
+            setStats((prev) => ({
+              ...prev,
+              roundsCompleted: prev.roundsCompleted + 1,
+              totalResponseMs: prev.totalResponseMs + (userTurnStartRef.current > 0 ? Math.max(0, elapsedMs) : 0)
+            }));
             recordRoundInCareer(levelRef.current);
             checkAchievements({
               roundCleared: true,
@@ -1176,6 +1226,7 @@ export function useMemoryGame() {
     multiplier,
     difficultyBonus,
     gridBonus,
+    dailyBonus,
     gridSize,
     mode,
     totalTiles,
@@ -1201,11 +1252,16 @@ export function useMemoryGame() {
     }
   }, [mode, handleSequenceClick, handleMatrixClick, handleMatchCardClick]);
 
-  // Pause / Resume
+  // Pause / Resume (exclude pause duration from speed bonus timing)
   const togglePause = useCallback(() => {
     if (status === 'userTurn') {
+      pausedAtRef.current = Date.now();
       setStatus('paused');
     } else if (status === 'paused') {
+      if (pausedAtRef.current > 0 && userTurnStartRef.current > 0) {
+        userTurnStartRef.current += Date.now() - pausedAtRef.current;
+      }
+      pausedAtRef.current = 0;
       setStatus('userTurn');
     }
   }, [status]);
@@ -1298,6 +1354,9 @@ export function useMemoryGame() {
     setGridSize,
     difficulty,
     setDifficulty,
+    dailyMode,
+    setDailyMode,
+    dailyBestToday: career.dailyBestDate === getTodayDateStr() ? (career.dailyBestScore || 0) : 0,
     soundEnabled,
     setSoundEnabled,
     soundStyle,

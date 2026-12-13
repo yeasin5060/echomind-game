@@ -12,6 +12,7 @@ export default function GameHeader({
   onOpenProfile,
   onReset,
   mode,
+  dailyMode,
   status
 }) {
   const getModeTitle = () => {
@@ -53,6 +54,11 @@ export default function GameHeader({
             >
               {getModeTitle()}
             </span>
+            {dailyMode && (
+              <span className="daily-header-badge" title="Daily Seeded Challenge (+30% Score)">
+                DAILY
+              </span>
+            )}
           </div>
         </div>
       </div>
