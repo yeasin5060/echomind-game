@@ -63,6 +63,7 @@ export default function GameControls({
               >
                 <Calendar size={15} />
                 <span>Daily</span>
+                {dailyBestToday > 0 && <span className="daily-done-dot" aria-hidden="true" />}
               </button>
             )}
           </div>

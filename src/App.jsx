@@ -101,12 +101,18 @@ export default function App() {
       if (key === 'h' && status === 'userTurn' && (mode === 'sequence' || mode === 'reverse')) {
         e.preventDefault();
         replaySequence();
+        return;
+      }
+
+      if (key === 'm') {
+        e.preventDefault();
+        setSoundEnabled((prev) => !prev);
       }
     };
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [showHelp, showProfile, status, mode, startGame, togglePause, replaySequence]);
+  }, [showHelp, showProfile, status, mode, startGame, togglePause, replaySequence, setSoundEnabled]);
 
   const isMistakeActive = mistakeFlash || status === 'gameOver';
 
@@ -244,6 +250,7 @@ export default function App() {
           gridSize={gridSize}
           difficulty={difficulty}
           dailyMode={dailyMode}
+          dailyBestToday={dailyBestToday}
           theme={theme}
           themes={themes}
           themeKey={themeKey}

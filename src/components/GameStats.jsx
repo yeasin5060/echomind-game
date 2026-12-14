@@ -93,7 +93,8 @@ export default function GameStats({
                 className="multiplier-pill pulse-glow"
                 style={{ background: theme.accent, color: '#fff' }}
               >
-                <Zap size={10} className="inline-icon" /> {multiplier}x
+                <Zap size={10} className="inline-icon" /> {multiplier}x{' '}
+                {multiplier >= 4 ? 'Fever' : multiplier === 3 ? 'Surge' : 'Flow'}
               </span>
             )}
 

@@ -37,6 +37,7 @@ function ProfileModal({
   onCloseProfile
 }) {
   const [confirmReset, setConfirmReset] = useState(false);
+  const [activeTab, setActiveTab] = useState('overview');
   const { current: rank, next: nextRank } = getNeuralRank(career.totalScore);
   const rankProgress = nextRank
     ? Math.min(
@@ -47,6 +48,7 @@ function ProfileModal({
       )
     : 100;
   const unlockedSet = new Set(career.unlockedAchievements || []);
+  const recentRuns = career.recentRuns || [];
 
   return (
     <div className="overlay-backdrop" onClick={onCloseProfile}>
@@ -66,113 +68,167 @@ function ProfileModal({
           </button>
         </div>
 
-        {/* Rank Spotlight */}
-        <div className="rank-card" style={{ borderColor: `${rank.color}55` }}>
-          <div className="rank-top">
-            <div className="rank-badge-row">
-              <Sparkles size={15} color={rank.color} />
-              <span className="rank-name" style={{ color: rank.color }}>{rank.name}</span>
-            </div>
-            <div className="rank-right-meta">
-              {(career.dailyStreak || 0) > 0 && (
-                <span className="daily-streak-pill" title="Daily Training Streak">
-                  <Flame size={11} color="#f97316" /> {career.dailyStreak}d
-                </span>
-              )}
-              <span className="rank-total">{career.totalScore.toLocaleString()} XP</span>
-            </div>
-          </div>
-          <div className="rank-progress-track">
-            <div
-              className="rank-progress-fill"
-              style={{ width: `${rankProgress}%`, background: rank.color }}
-            />
-          </div>
-          <div className="rank-sub">
-            {nextRank
-              ? `${(nextRank.minScore - career.totalScore).toLocaleString()} XP to ${nextRank.name}`
-              : 'Maximum Neural Rank Achieved!'}
-          </div>
+        {/* Profile Sub-Tabs */}
+        <div className="profile-tabs" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'overview'}
+            className={`profile-tab-btn ${activeTab === 'overview' ? 'active' : ''}`}
+            onClick={() => setActiveTab('overview')}
+            style={activeTab === 'overview' ? { background: theme.primary, color: '#fff' } : {}}
+          >
+            Overview
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'history'}
+            className={`profile-tab-btn ${activeTab === 'history' ? 'active' : ''}`}
+            onClick={() => setActiveTab('history')}
+            style={activeTab === 'history' ? { background: theme.primary, color: '#fff' } : {}}
+          >
+            Recent Runs ({recentRuns.length})
+          </button>
         </div>
 
-        {/* Direct Theme Swatches */}
-        <div className="theme-swatches-row">
-          <span className="swatch-label">Theme</span>
-          <div className="theme-swatches">
-            {themes && Object.values(themes).map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                className={`theme-swatch-btn ${t.id === themeKey ? 'active' : ''}`}
-                onClick={() => onSelectTheme(t.id)}
-                title={t.name}
-                aria-label={`Select ${t.name} theme`}
-                style={{
-                  background: `linear-gradient(135deg, ${t.primary}, ${t.secondary})`,
-                  borderColor: t.id === themeKey ? '#fff' : 'transparent'
-                }}
-              />
-            ))}
-          </div>
-        </div>
-
-        {/* Per-Mode High Scores */}
-        <div className="mode-records-grid">
-          {Object.keys(MODE_LABELS).map((m) => (
-            <div key={m} className={`mode-record-card ${m === mode ? 'active-mode-record' : ''}`}>
-              <span className="mode-record-title">{MODE_LABELS[m]}</span>
-              <span className="mode-record-score" style={{ color: theme.primary }}>
-                {(highScores?.[m] || 0).toLocaleString()}
-              </span>
-              <span className="mode-record-lvl">
-                Best Lv. {career.bestLevels?.[m] || 0}
-              </span>
-            </div>
-          ))}
-        </div>
-
-        {/* Career Totals */}
-        <div className="modal-stats-matrix three-col">
-          <div className="mini-stat stacked">
-            <span className="mini-stat-label">Games</span>
-            <span className="mini-stat-val">{career.gamesPlayed}</span>
-          </div>
-          <div className="mini-stat stacked">
-            <span className="mini-stat-label">Rounds</span>
-            <span className="mini-stat-val">{career.totalRounds}</span>
-          </div>
-          <div className="mini-stat stacked">
-            <span className="mini-stat-label">Best Streak</span>
-            <span className="mini-stat-val">{career.bestStreak}</span>
-          </div>
-        </div>
-
-        {/* Achievements Showcase */}
-        <div className="achievements-section">
-          <div className="achievements-header">
-            <span>Achievements</span>
-            <span className="ach-count">{unlockedSet.size}/{ACHIEVEMENTS.length}</span>
-          </div>
-          <div className="achievements-grid">
-            {ACHIEVEMENTS.map((ach) => {
-              const isUnlocked = unlockedSet.has(ach.id);
-              return (
+        {activeTab === 'overview' ? (
+          <>
+            {/* Rank Spotlight */}
+            <div className="rank-card" style={{ borderColor: `${rank.color}55` }}>
+              <div className="rank-top">
+                <div className="rank-badge-row">
+                  <Sparkles size={15} color={rank.color} />
+                  <span className="rank-name" style={{ color: rank.color }}>{rank.name}</span>
+                </div>
+                <div className="rank-right-meta">
+                  {(career.dailyStreak || 0) > 0 && (
+                    <span className="daily-streak-pill" title="Daily Training Streak">
+                      <Flame size={11} color="#f97316" /> {career.dailyStreak}d
+                    </span>
+                  )}
+                  <span className="rank-total">{career.totalScore.toLocaleString()} XP</span>
+                </div>
+              </div>
+              <div className="rank-progress-track">
                 <div
-                  key={ach.id}
-                  className={`ach-card ${isUnlocked ? 'unlocked' : 'locked'}`}
-                  title={ach.desc}
-                  style={isUnlocked ? { borderColor: `${theme.primary}60` } : {}}
-                >
-                  <Award size={13} color={isUnlocked ? '#f59e0b' : '#64748b'} />
-                  <div className="ach-text">
-                    <span className="ach-title">{ach.title}</span>
-                    <span className="ach-desc">{ach.desc}</span>
+                  className="rank-progress-fill"
+                  style={{ width: `${rankProgress}%`, background: rank.color }}
+                />
+              </div>
+              <div className="rank-sub">
+                {nextRank
+                  ? `${(nextRank.minScore - career.totalScore).toLocaleString()} XP to ${nextRank.name}`
+                  : 'Maximum Neural Rank Achieved!'}
+              </div>
+            </div>
+
+            {/* Direct Theme Swatches */}
+            <div className="theme-swatches-row">
+              <span className="swatch-label">Theme</span>
+              <div className="theme-swatches">
+                {themes && Object.values(themes).map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    className={`theme-swatch-btn ${t.id === themeKey ? 'active' : ''}`}
+                    onClick={() => onSelectTheme(t.id)}
+                    title={t.name}
+                    aria-label={`Select ${t.name} theme`}
+                    style={{
+                      background: `linear-gradient(135deg, ${t.primary}, ${t.secondary})`,
+                      borderColor: t.id === themeKey ? '#fff' : 'transparent'
+                    }}
+                  />
+                ))}
+              </div>
+            </div>
+
+            {/* Per-Mode High Scores */}
+            <div className="mode-records-grid">
+              {Object.keys(MODE_LABELS).map((m) => (
+                <div key={m} className={`mode-record-card ${m === mode ? 'active-mode-record' : ''}`}>
+                  <span className="mode-record-title">{MODE_LABELS[m]}</span>
+                  <span className="mode-record-score" style={{ color: theme.primary }}>
+                    {(highScores?.[m] || 0).toLocaleString()}
+                  </span>
+                  <span className="mode-record-lvl">
+                    Best Lv. {career.bestLevels?.[m] || 0}
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            {/* Career Totals */}
+            <div className="modal-stats-matrix three-col">
+              <div className="mini-stat stacked">
+                <span className="mini-stat-label">Games</span>
+                <span className="mini-stat-val">{career.gamesPlayed}</span>
+              </div>
+              <div className="mini-stat stacked">
+                <span className="mini-stat-label">Rounds</span>
+                <span className="mini-stat-val">{career.totalRounds}</span>
+              </div>
+              <div className="mini-stat stacked">
+                <span className="mini-stat-label">Best Streak</span>
+                <span className="mini-stat-val">{career.bestStreak}</span>
+              </div>
+            </div>
+
+            {/* Achievements Showcase */}
+            <div className="achievements-section">
+              <div className="achievements-header">
+                <span>Achievements</span>
+                <span className="ach-count">{unlockedSet.size}/{ACHIEVEMENTS.length}</span>
+              </div>
+              <div className="achievements-grid">
+                {ACHIEVEMENTS.map((ach) => {
+                  const isUnlocked = unlockedSet.has(ach.id);
+                  return (
+                    <div
+                      key={ach.id}
+                      className={`ach-card ${isUnlocked ? 'unlocked' : 'locked'}`}
+                      title={ach.desc}
+                      style={isUnlocked ? { borderColor: `${theme.primary}60` } : {}}
+                    >
+                      <Award size={13} color={isUnlocked ? '#f59e0b' : '#64748b'} />
+                      <div className="ach-text">
+                        <span className="ach-title">{ach.title}</span>
+                        <span className="ach-desc">{ach.desc}</span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </>
+        ) : (
+          <div className="recent-runs-list">
+            {recentRuns.length === 0 ? (
+              <div className="empty-history">
+                No completed runs yet. Finish a game to log your neural history!
+              </div>
+            ) : (
+              recentRuns.map((run) => (
+                <div key={run.id} className="run-history-row">
+                  <div className="run-row-left">
+                    <div className="run-row-title">
+                      <span>{MODE_LABELS[run.mode] || run.mode}</span>
+                      <span className="run-meta-tag">{run.gridSize}×{run.gridSize}</span>
+                      {run.daily && <span className="run-daily-tag">DAILY</span>}
+                    </div>
+                    <span className="run-row-sub">
+                      Lv.{run.level} · {run.accuracy}% acc · {run.maxStreak} streak
+                    </span>
+                  </div>
+                  <div className="run-row-score" style={{ color: theme.primary }}>
+                    {run.score.toLocaleString()}
                   </div>
                 </div>
-              );
-            })}
+              ))
+            )}
           </div>
-        </div>
+        )}
 
         <div className="modal-buttons">
           {!confirmReset ? (
@@ -218,6 +274,7 @@ function GameOverModal({
   gridSize,
   difficulty,
   dailyMode,
+  dailyBestToday,
   theme,
   onRestart,
   onQuitToMenu
@@ -263,10 +320,17 @@ function GameOverModal({
         </p>
 
         <div className="score-spotlight" style={{ borderColor: theme.primary }}>
-          <span className="spotlight-label">Final Score</span>
+          <span className="spotlight-label">
+            {dailyMode ? 'Daily Challenge Score' : 'Final Score'}
+          </span>
           <span className="spotlight-value" style={{ color: theme.primary }}>
             {score.toLocaleString()}
           </span>
+          {dailyMode && dailyBestToday > 0 && (
+            <span className="daily-best-sub">
+              Today&apos;s Daily Best: {dailyBestToday.toLocaleString()}
+            </span>
+          )}
         </div>
 
         <div className="modal-stats-matrix">
@@ -361,6 +425,7 @@ export default function GameOverlay({
   gridSize,
   difficulty,
   dailyMode,
+  dailyBestToday,
   theme,
   themes,
   themeKey,
@@ -429,6 +494,8 @@ export default function GameOverlay({
                 <span className="kbd-desc">Replay</span>
                 <span className="kbd-badge">P / Esc</span>
                 <span className="kbd-desc">Pause</span>
+                <span className="kbd-badge">M</span>
+                <span className="kbd-desc">Mute</span>
                 <span className="kbd-badge">Space</span>
                 <span className="kbd-desc">Start</span>
               </div>
@@ -529,6 +596,7 @@ export default function GameOverlay({
         gridSize={gridSize}
         difficulty={difficulty}
         dailyMode={dailyMode}
+        dailyBestToday={dailyBestToday}
         theme={theme}
         onRestart={onRestart}
         onQuitToMenu={onQuitToMenu}

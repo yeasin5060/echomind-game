@@ -148,6 +148,7 @@ const DEFAULT_CAREER = {
   dailyBestDate: null,
   dailyBestScore: 0,
   unlockedAchievements: [],
+  recentRuns: [],
   bestLevels: {
     sequence: 0,
     reverse: 0,
@@ -330,6 +331,7 @@ export function useMemoryGame() {
   const seqInputRef = useRef([]);
   const userTurnStartRef = useRef(0);
   const pausedAtRef = useRef(0);
+  const clicksRef = useRef({ total: 0, correct: 0 });
   const unlockedRef = useRef(new Set(career.unlockedAchievements || []));
 
   useEffect(() => {
@@ -608,6 +610,20 @@ export function useMemoryGame() {
   const finalizeGameInCareer = useCallback((finalScore, maxRunStreak, reachedLevel) => {
     const today = getTodayDateStr();
     const yesterday = getYesterdayDateStr();
+    const acc = clicksRef.current.total > 0
+      ? Math.round((clicksRef.current.correct / clicksRef.current.total) * 100)
+      : 100;
+    const runEntry = {
+      id: Date.now(),
+      mode,
+      gridSize,
+      difficulty,
+      daily: dailyMode,
+      score: finalScore,
+      level: reachedLevel,
+      accuracy: acc,
+      maxStreak: maxRunStreak
+    };
     setCareer((prev) => {
       let nextDaily = prev.dailyStreak || 0;
       if (prev.dailyLastDate !== today) {
@@ -624,6 +640,7 @@ export function useMemoryGame() {
         dailyBestScore: dailyMode
           ? Math.max(prev.dailyBestDate === today ? (prev.dailyBestScore || 0) : 0, finalScore)
           : (prev.dailyBestDate === today ? (prev.dailyBestScore || 0) : 0),
+        recentRuns: [runEntry, ...(prev.recentRuns || [])].slice(0, 8),
         bestLevels: {
           ...prev.bestLevels,
           [mode]: Math.max(prev.bestLevels[mode] || 0, reachedLevel)
@@ -632,7 +649,7 @@ export function useMemoryGame() {
       localStorage.setItem('echomind_career_v1', JSON.stringify(updated));
       return updated;
     });
-  }, [mode, dailyMode]);
+  }, [mode, gridSize, difficulty, dailyMode]);
 
   const resetCareer = useCallback(() => {
     const zeroScores = {};
@@ -781,6 +798,8 @@ export function useMemoryGame() {
     speedBonusCountRef.current = 0;
     seqInputRef.current = [];
     userTurnStartRef.current = 0;
+    pausedAtRef.current = 0;
+    clicksRef.current = { total: 0, correct: 0 };
 
     setScore(0);
     setStreak(0);
@@ -883,6 +902,9 @@ export function useMemoryGame() {
       ? targetSequence[targetSequence.length - 1 - currentIndex]
       : targetSequence[currentIndex];
     const isCorrect = expectedTile === tileIndex;
+
+    clicksRef.current.total += 1;
+    if (isCorrect) clicksRef.current.correct += 1;
 
     setStats((prev) => ({
       ...prev,
@@ -1004,9 +1026,11 @@ export function useMemoryGame() {
     if (matrixFound.has(tileIndex) || matrixMistakes.has(tileIndex)) return;
 
     triggerHaptic(12);
+    clicksRef.current.total += 1;
     setStats((prev) => ({ ...prev, totalClicks: prev.totalClicks + 1 }));
 
     if (matrixTargets.has(tileIndex)) {
+      clicksRef.current.correct += 1;
       playTileTone(tileIndex);
       const updatedFound = new Set(matrixFound).add(tileIndex);
       setMatrixFound(updatedFound);
@@ -1122,10 +1146,12 @@ export function useMemoryGame() {
     setFlippedCards(nextFlipped);
 
     if (nextFlipped.length === 2) {
+      clicksRef.current.total += 1;
       setStats((prev) => ({ ...prev, totalClicks: prev.totalClicks + 1 }));
       const [first, second] = nextFlipped;
 
       if (first.pairId === second.pairId) {
+        clicksRef.current.correct += 1;
         scheduleTimeout(() => {
           playSuccessSound();
           setCards((prevCards) =>
@@ -1252,9 +1278,9 @@ export function useMemoryGame() {
     }
   }, [mode, handleSequenceClick, handleMatrixClick, handleMatchCardClick]);
 
-  // Pause / Resume (exclude pause duration from speed bonus timing)
+  // Pause / Resume (prevent pausing mid-pair flip resolution & exclude pause duration from speed bonus)
   const togglePause = useCallback(() => {
-    if (status === 'userTurn') {
+    if (status === 'userTurn' && !(mode === 'match' && flippedCards.length >= 2)) {
       pausedAtRef.current = Date.now();
       setStatus('paused');
     } else if (status === 'paused') {
@@ -1264,7 +1290,7 @@ export function useMemoryGame() {
       pausedAtRef.current = 0;
       setStatus('userTurn');
     }
-  }, [status]);
+  }, [status, mode, flippedCards.length]);
 
   // Reset / Quit to menu
   const resetGame = useCallback(() => {
@@ -1276,6 +1302,8 @@ export function useMemoryGame() {
     speedBonusCountRef.current = 0;
     seqInputRef.current = [];
     userTurnStartRef.current = 0;
+    pausedAtRef.current = 0;
+    clicksRef.current = { total: 0, correct: 0 };
     setStatus('idle');
     setScore(0);
     setLevel(1);
