@@ -25,6 +25,8 @@ export default function GameHeader({
         return 'Matrix';
       case 'match':
         return 'Pairs';
+      case 'blitz':
+        return 'Blitz';
       default:
         return 'Memory';
     }

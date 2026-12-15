@@ -24,10 +24,12 @@ export const ACHIEVEMENTS = [
   { id: 'reverse_pro', title: 'Backward Mind', desc: 'Reach Level 4 in Reverse' },
   { id: 'grid_5x5', title: 'Grandmaster Board', desc: 'Clear a round on 5x5 grid' },
   { id: 'speed_3', title: 'Lightning Recall', desc: '3 Speed Bonuses in one run' },
-  { id: 'score_5k', title: 'Neural Elite', desc: 'Score 5,000+ in one game' }
+  { id: 'score_5k', title: 'Neural Elite', desc: 'Score 5,000+ in one game' },
+  { id: 'blitz_pro', title: 'Blitz Reflex', desc: 'Reach Level 4 in Blitz' },
+  { id: 'daily_hero', title: 'Daily Challenger', desc: 'Clear a Daily Challenge round' }
 ];
 
-export const GAME_MODES = ['sequence', 'reverse', 'matrix', 'match'];
+export const GAME_MODES = ['sequence', 'reverse', 'matrix', 'match', 'blitz'];
 
 export const THEMES = {
   studio: {
@@ -153,7 +155,8 @@ const DEFAULT_CAREER = {
     sequence: 0,
     reverse: 0,
     matrix: 0,
-    match: 0
+    match: 0,
+    blitz: 0
   }
 };
 
@@ -283,6 +286,10 @@ export function useMemoryGame() {
   const [cards, setCards] = useState([]);
   const [flippedCards, setFlippedCards] = useState([]);
 
+  // Blitz mode specific (reflex targets & red decoys)
+  const [blitzDecoyTile, setBlitzDecoyTile] = useState(null);
+  const [blitzProgress, setBlitzProgress] = useState({ done: 0, total: 0 });
+
   // Session stats tracking
   const [stats, setStats] = useState({
     totalClicks: 0,
@@ -320,6 +327,7 @@ export function useMemoryGame() {
   const audioCtxRef = useRef(null);
   const timersRef = useRef({ timeouts: new Set(), intervals: new Set() });
   const tileFlashTimerRef = useRef(null);
+  const blitzStepTimerRef = useRef(null);
   const themeToastTimerRef = useRef(null);
   const achievementToastTimerRef = useRef(null);
   const popupTimerRef = useRef(null);
@@ -327,11 +335,23 @@ export function useMemoryGame() {
   const levelRef = useRef(1);
   const streakRef = useRef(0);
   const maxStreakRef = useRef(0);
+  const livesRef = useRef(3);
   const speedBonusCountRef = useRef(0);
   const seqInputRef = useRef([]);
   const userTurnStartRef = useRef(0);
   const pausedAtRef = useRef(0);
   const clicksRef = useRef({ total: 0, correct: 0 });
+  const blitzRoundRef = useRef({
+    done: 0,
+    total: 0,
+    activeIndex: null,
+    isDecoy: false,
+    resolved: true,
+    consecutiveDecoys: 0,
+    rng: Math.random
+  });
+  const startNextBlitzRef = useRef(null);
+  const spawnNextBlitzRef = useRef(null);
   const unlockedRef = useRef(new Set(career.unlockedAchievements || []));
 
   useEffect(() => {
@@ -358,6 +378,10 @@ export function useMemoryGame() {
     if (tileFlashTimerRef.current) {
       clearTimeout(tileFlashTimerRef.current);
       tileFlashTimerRef.current = null;
+    }
+    if (blitzStepTimerRef.current) {
+      clearTimeout(blitzStepTimerRef.current);
+      blitzStepTimerRef.current = null;
     }
   }, []);
 
@@ -572,6 +596,8 @@ export function useMemoryGame() {
     tryUnlock('grid_5x5', ctx.roundCleared && ctx.gridSize === 5);
     tryUnlock('speed_3', speedBonusCountRef.current >= 3);
     tryUnlock('score_5k', (ctx.score || 0) >= 5000);
+    tryUnlock('blitz_pro', ctx.mode === 'blitz' && (ctx.level || 0) >= 4);
+    tryUnlock('daily_hero', ctx.roundCleared && Boolean(ctx.daily));
 
     if (newlyUnlocked.length > 0) {
       const nextList = Array.from(unlocked);
@@ -778,7 +804,7 @@ export function useMemoryGame() {
     }
     const previewDuration = Math.max(850, basePreview - (nextLevel - 1) * 90);
 
-    scheduleTimeout(() => {
+      scheduleTimeout(() => {
       setCards((prev) =>
         prev.map((c) => (c.pairId === -1 ? c : { ...c, isFlipped: false }))
       );
@@ -786,6 +812,130 @@ export function useMemoryGame() {
       setStatus('userTurn');
     }, previewDuration);
   }, [totalTiles, gridSize, difficulty, scheduleTimeout, dailyMode, mode]);
+
+  // Spawn next Blitz reflex target or red decoy trap
+  const spawnBlitzStep = useCallback((curLevel) => {
+    if (blitzStepTimerRef.current) {
+      clearTimeout(blitzStepTimerRef.current);
+      blitzStepTimerRef.current = null;
+    }
+    const state = blitzRoundRef.current;
+    const rng = state.rng || Math.random;
+    const shouldDecoy = state.consecutiveDecoys < 1 && rng() < 0.25;
+
+    let tileIdx = Math.floor(rng() * totalTiles);
+    if (totalTiles > 1 && tileIdx === state.activeIndex) {
+      tileIdx = (tileIdx + 1) % totalTiles;
+    }
+
+    blitzRoundRef.current = {
+      ...state,
+      activeIndex: tileIdx,
+      isDecoy: shouldDecoy,
+      resolved: false,
+      consecutiveDecoys: shouldDecoy ? state.consecutiveDecoys + 1 : 0
+    };
+
+    if (shouldDecoy) {
+      setActiveTiles([]);
+      setBlitzDecoyTile(tileIdx);
+      playTone(196, 0.12, 'sawtooth');
+    } else {
+      setBlitzDecoyTile(null);
+      setActiveTiles([tileIdx]);
+      playTileTone(tileIdx);
+    }
+
+    const baseWindow = difficulty === 'relaxed' ? 1450 : difficulty === 'hyper' ? 760 : 1050;
+    const windowMs = Math.max(460, baseWindow - (curLevel - 1) * 45);
+
+    blitzStepTimerRef.current = setTimeout(() => {
+      blitzStepTimerRef.current = null;
+      const cur = blitzRoundRef.current;
+      if (cur.resolved) return;
+
+      blitzRoundRef.current = { ...cur, resolved: true, activeIndex: null };
+      setActiveTiles([]);
+      setBlitzDecoyTile(null);
+
+      if (cur.isDecoy) {
+        // Player avoided the decoy trap cleanly!
+        scheduleTimeout(() => {
+          if (spawnNextBlitzRef.current) spawnNextBlitzRef.current(curLevel);
+        }, 220);
+      } else {
+        // Missed valid target!
+        playErrorSound();
+        triggerMistakeFlash();
+        setStreak(0);
+        streakRef.current = 0;
+
+        const remainingLives = livesRef.current - 1;
+        livesRef.current = remainingLives;
+        setLives(remainingLives);
+
+        if (remainingLives <= 0) {
+          clearAllTimers();
+          setStatus('gameOver');
+          playGameOverSound();
+          triggerMistakeFlash();
+          finalizeGameInCareer(scoreRef.current, maxStreakRef.current, levelRef.current);
+        } else {
+          scheduleTimeout(() => {
+            if (spawnNextBlitzRef.current) spawnNextBlitzRef.current(curLevel);
+          }, 420);
+        }
+      }
+    }, windowMs);
+  }, [
+    totalTiles,
+    difficulty,
+    playTone,
+    playTileTone,
+    scheduleTimeout,
+    playErrorSound,
+    triggerMistakeFlash,
+    clearAllTimers,
+    playGameOverSound,
+    finalizeGameInCareer
+  ]);
+
+  useEffect(() => {
+    spawnNextBlitzRef.current = spawnBlitzStep;
+  }, [spawnBlitzStep]);
+
+  // Start a new round of Blitz Mode
+  const startBlitzRound = useCallback((nextLevel = 1) => {
+    setLevel(nextLevel);
+    levelRef.current = nextLevel;
+    const totalTargets = Math.min(14, 4 + nextLevel);
+    const rng = dailyMode
+      ? createSeededRng(`${getTodayDateStr()}-${mode}-${gridSize}-${difficulty}-${nextLevel}`)
+      : Math.random;
+
+    blitzRoundRef.current = {
+      done: 0,
+      total: totalTargets,
+      activeIndex: null,
+      isDecoy: false,
+      resolved: true,
+      consecutiveDecoys: 0,
+      rng
+    };
+    setBlitzDecoyTile(null);
+    setActiveTiles([]);
+    setBlitzProgress({ done: 0, total: totalTargets });
+    userTurnStartRef.current = Date.now();
+    setStatus('userTurn');
+
+    scheduleTimeout(() => {
+      spawnBlitzStep(nextLevel);
+    }, 320);
+  }, [dailyMode, mode, gridSize, difficulty, scheduleTimeout, spawnBlitzStep]);
+
+  useEffect(() => {
+    startNextBlitzRef.current = startBlitzRound;
+  }, [startBlitzRound]);
 
   // Start or restart a game
   const startGame = useCallback(() => {
@@ -795,6 +945,7 @@ export function useMemoryGame() {
     levelRef.current = 1;
     streakRef.current = 0;
     maxStreakRef.current = 0;
+    livesRef.current = 3;
     speedBonusCountRef.current = 0;
     seqInputRef.current = [];
     userTurnStartRef.current = 0;
@@ -809,6 +960,8 @@ export function useMemoryGame() {
     setMistakeFlash(false);
     setScorePopup(null);
     setActiveTiles([]);
+    setBlitzDecoyTile(null);
+    setBlitzProgress({ done: 0, total: 0 });
     setPlayerInputSequence([]);
     setTargetSequence([]);
     setMatrixFound(new Set());
@@ -844,6 +997,8 @@ export function useMemoryGame() {
           startMatrixRound(1);
         } else if (mode === 'match') {
           startMatchRound(1);
+        } else if (mode === 'blitz') {
+          startBlitzRound(1);
         }
       }
     }, 650);
@@ -855,7 +1010,8 @@ export function useMemoryGame() {
     mode,
     startSequenceRound,
     startMatrixRound,
-    startMatchRound
+    startMatchRound,
+    startBlitzRound
   ]);
 
   // Replay sequence (hint) for Sequence & Reverse modes
@@ -969,6 +1125,7 @@ export function useMemoryGame() {
         level: levelRef.current,
         mode,
         gridSize,
+        daily: dailyMode,
         score: scoreRef.current
       });
 
@@ -1012,6 +1169,7 @@ export function useMemoryGame() {
     difficultyBonus,
     gridBonus,
     dailyBonus,
+    dailyMode,
     gridSize,
     awardPoints,
     recordRoundInCareer,
@@ -1070,6 +1228,7 @@ export function useMemoryGame() {
           level: levelRef.current,
           mode,
           gridSize,
+          daily: dailyMode,
           score: scoreRef.current
         });
         if ((levelRef.current + 1) % 4 === 0) triggerConfetti();
@@ -1115,6 +1274,7 @@ export function useMemoryGame() {
     difficultyBonus,
     gridBonus,
     dailyBonus,
+    dailyMode,
     gridSize,
     mode,
     awardPoints,
@@ -1201,6 +1361,7 @@ export function useMemoryGame() {
               level: levelRef.current,
               mode,
               gridSize,
+              daily: dailyMode,
               score: scoreRef.current
             });
 
@@ -1253,6 +1414,7 @@ export function useMemoryGame() {
     difficultyBonus,
     gridBonus,
     dailyBonus,
+    dailyMode,
     gridSize,
     mode,
     totalTiles,
@@ -1267,6 +1429,144 @@ export function useMemoryGame() {
     triggerGameOver
   ]);
 
+  // Handle tile click in Blitz Mode
+  const handleBlitzClick = useCallback((tileIndex) => {
+    if (status !== 'userTurn') return;
+    const cur = blitzRoundRef.current;
+    if (cur.resolved || cur.activeIndex === null) return;
+
+    if (blitzStepTimerRef.current) {
+      clearTimeout(blitzStepTimerRef.current);
+      blitzStepTimerRef.current = null;
+    }
+
+    blitzRoundRef.current = { ...cur, resolved: true, activeIndex: null };
+    setActiveTiles([]);
+    setBlitzDecoyTile(null);
+
+    clicksRef.current.total += 1;
+    const isHit = tileIndex === cur.activeIndex && !cur.isDecoy;
+
+    setStats((prev) => ({
+      ...prev,
+      totalClicks: prev.totalClicks + 1,
+      correctClicks: prev.correctClicks + (isHit ? 1 : 0)
+    }));
+
+    if (!isHit) {
+      playErrorSound();
+      triggerMistakeFlash();
+      setStreak(0);
+      streakRef.current = 0;
+
+      const remainingLives = livesRef.current - 1;
+      livesRef.current = remainingLives;
+      setLives(remainingLives);
+
+      if (remainingLives <= 0) {
+        triggerGameOver(maxStreakRef.current);
+      } else {
+        scheduleTimeout(() => spawnBlitzStep(levelRef.current), 420);
+      }
+      return;
+    }
+
+    playTileTone(tileIndex);
+    triggerHaptic(12);
+    if (tileFlashTimerRef.current) clearTimeout(tileFlashTimerRef.current);
+    setActiveTiles([tileIndex]);
+    tileFlashTimerRef.current = setTimeout(() => {
+      setActiveTiles([]);
+      tileFlashTimerRef.current = null;
+    }, 140);
+
+    const nextStreak = streakRef.current + 1;
+    streakRef.current = nextStreak;
+    setStreak(nextStreak);
+    maxStreakRef.current = Math.max(maxStreakRef.current, nextStreak);
+    setStats((prev) => ({
+      ...prev,
+      maxStreak: Math.max(prev.maxStreak, nextStreak)
+    }));
+
+    const nextDone = cur.done + 1;
+    blitzRoundRef.current.done = nextDone;
+    setBlitzProgress({ done: nextDone, total: cur.total });
+
+    if (nextDone >= cur.total) {
+      setStatus('roundSuccess');
+      playSuccessSound();
+
+      const elapsedMs = Date.now() - userTurnStartRef.current;
+      const parMs = cur.total * 1050 + 600;
+      const isFast = userTurnStartRef.current > 0 && elapsedMs <= parMs;
+      if (isFast) speedBonusCountRef.current += 1;
+      const speedFactor = isFast ? 1.25 : 1;
+
+      const hitPts = Math.round(65 * multiplier * difficultyBonus * gridBonus * dailyBonus);
+      const clearPts = Math.round(140 * levelRef.current * difficultyBonus * gridBonus * dailyBonus * speedFactor);
+      awardPoints(hitPts + clearPts, isFast);
+
+      setStats((prev) => ({
+        ...prev,
+        roundsCompleted: prev.roundsCompleted + 1,
+        totalResponseMs: prev.totalResponseMs + (userTurnStartRef.current > 0 ? Math.max(0, elapsedMs) : 0)
+      }));
+      recordRoundInCareer(levelRef.current);
+      checkAchievements({
+        roundCleared: true,
+        streak: nextStreak,
+        level: levelRef.current,
+        mode,
+        gridSize,
+        daily: dailyMode,
+        score: scoreRef.current
+      });
+      if ((levelRef.current + 1) % 4 === 0) triggerConfetti();
+
+      const nextLvl = levelRef.current + 1;
+      scheduleTimeout(() => {
+        if (startNextBlitzRef.current) {
+          startNextBlitzRef.current(nextLvl);
+        }
+      }, 800);
+    } else {
+      const hitPts = Math.round(65 * multiplier * difficultyBonus * gridBonus * dailyBonus);
+      awardPoints(hitPts);
+      checkAchievements({
+        roundCleared: false,
+        streak: nextStreak,
+        level: levelRef.current,
+        mode,
+        gridSize,
+        daily: dailyMode,
+        score: scoreRef.current
+      });
+      scheduleTimeout(() => spawnBlitzStep(levelRef.current), 180);
+    }
+  }, [
+    status,
+    playErrorSound,
+    triggerMistakeFlash,
+    triggerGameOver,
+    scheduleTimeout,
+    spawnBlitzStep,
+    playTileTone,
+    triggerHaptic,
+    playSuccessSound,
+    multiplier,
+    difficultyBonus,
+    gridBonus,
+    dailyBonus,
+    awardPoints,
+    recordRoundInCareer,
+    checkAchievements,
+    mode,
+    gridSize,
+    dailyMode,
+    triggerConfetti
+  ]);
+
   // Dispatch click to correct mode handler
   const handleTileClick = useCallback((tileIndex) => {
     if (mode === 'sequence' || mode === 'reverse') {
@@ -1275,13 +1575,24 @@ export function useMemoryGame() {
       handleMatrixClick(tileIndex);
     } else if (mode === 'match') {
       handleMatchCardClick(tileIndex);
+    } else if (mode === 'blitz') {
+      handleBlitzClick(tileIndex);
     }
-  }, [mode, handleSequenceClick, handleMatrixClick, handleMatchCardClick]);
+  }, [mode, handleSequenceClick, handleMatrixClick, handleMatchCardClick, handleBlitzClick]);
 
-  // Pause / Resume (prevent pausing mid-pair flip resolution & exclude pause duration from speed bonus)
+  // Pause / Resume (prevent pausing mid-pair flip resolution & handle Blitz step pause cleanly)
   const togglePause = useCallback(() => {
     if (status === 'userTurn' && !(mode === 'match' && flippedCards.length >= 2)) {
       pausedAtRef.current = Date.now();
+      if (mode === 'blitz') {
+        if (blitzStepTimerRef.current) {
+          clearTimeout(blitzStepTimerRef.current);
+          blitzStepTimerRef.current = null;
+        }
+        blitzRoundRef.current = { ...blitzRoundRef.current, resolved: true, activeIndex: null };
+        setActiveTiles([]);
+        setBlitzDecoyTile(null);
+      }
       setStatus('paused');
     } else if (status === 'paused') {
       if (pausedAtRef.current > 0 && userTurnStartRef.current > 0) {
@@ -1289,8 +1600,11 @@ export function useMemoryGame() {
       }
       pausedAtRef.current = 0;
       setStatus('userTurn');
+      if (mode === 'blitz') {
+        scheduleTimeout(() => spawnBlitzStep(levelRef.current), 280);
+      }
     }
-  }, [status, mode, flippedCards.length]);
+  }, [status, mode, flippedCards.length, scheduleTimeout, spawnBlitzStep]);
 
   // Reset / Quit to menu
   const resetGame = useCallback(() => {
@@ -1299,11 +1613,21 @@ export function useMemoryGame() {
     levelRef.current = 1;
     streakRef.current = 0;
     maxStreakRef.current = 0;
+    livesRef.current = 3;
     speedBonusCountRef.current = 0;
     seqInputRef.current = [];
     userTurnStartRef.current = 0;
     pausedAtRef.current = 0;
     clicksRef.current = { total: 0, correct: 0 };
+    blitzRoundRef.current = {
+      done: 0,
+      total: 0,
+      activeIndex: null,
+      isDecoy: false,
+      resolved: true,
+      consecutiveDecoys: 0,
+      rng: Math.random
+    };
     setStatus('idle');
     setScore(0);
     setLevel(1);
@@ -1312,6 +1636,8 @@ export function useMemoryGame() {
     setMistakeFlash(false);
     setScorePopup(null);
     setActiveTiles([]);
+    setBlitzDecoyTile(null);
+    setBlitzProgress({ done: 0, total: 0 });
     setPlayerInputSequence([]);
     setTargetSequence([]);
     setMatrixFound(new Set());
@@ -1371,8 +1697,11 @@ export function useMemoryGame() {
       );
       return { current: matchedPairs, total: totalPairs };
     }
+    if (mode === 'blitz') {
+      return { current: blitzProgress.done, total: blitzProgress.total };
+    }
     return { current: 0, total: 0 };
-  }, [mode, playerInputSequence.length, targetSequence.length, matrixFound.size, matrixTargets.size, totalTiles, cards]);
+  }, [mode, playerInputSequence.length, targetSequence.length, matrixFound.size, matrixTargets.size, totalTiles, cards, blitzProgress]);
 
   return {
     // Game config
@@ -1425,6 +1754,7 @@ export function useMemoryGame() {
     matrixFound,
     matrixMistakes,
     cards,
+    blitzDecoyTile,
 
     // Actions
     startGame,

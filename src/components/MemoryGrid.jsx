@@ -39,6 +39,7 @@ export default function MemoryGrid({
   matrixFound,
   matrixMistakes,
   cards,
+  blitzDecoyTile,
   onTileClick,
   theme
 }) {
@@ -168,13 +169,22 @@ export default function MemoryGrid({
 
         const isMatrixFound = mode === 'matrix' && matrixFound?.has(index);
         const isMatrixMistake = mode === 'matrix' && matrixMistakes?.has(index);
+        const isBlitzDecoy = mode === 'blitz' && blitzDecoyTile === index;
 
         let dynamicStyle = {
           '--tile-hue': tileHue,
           '--enter-delay': `${(row + col) * 32}ms`
         };
 
-        if (isActive) {
+        if (isBlitzDecoy) {
+          dynamicStyle = {
+            ...dynamicStyle,
+            backgroundColor: 'rgba(239, 68, 68, 0.36)',
+            borderColor: '#ef4444',
+            boxShadow: '0 0 26px rgba(239, 68, 68, 0.75)',
+            transform: 'scale(0.98)'
+          };
+        } else if (isActive) {
           dynamicStyle = {
             ...dynamicStyle,
             backgroundColor: tileHue,
@@ -202,19 +212,19 @@ export default function MemoryGrid({
           <button
             key={index}
             type="button"
-            className={`memory-tile tile-enter ${isActive ? 'tile-active' : ''} ${isMatrixFound ? 'tile-found' : ''} ${isMatrixMistake ? 'tile-mistake' : ''}`}
+            className={`memory-tile tile-enter ${isActive ? 'tile-active' : ''} ${isMatrixFound ? 'tile-found' : ''} ${isMatrixMistake ? 'tile-mistake' : ''} ${isBlitzDecoy ? 'tile-decoy' : ''}`}
             onClick={() => onTileClick(index)}
             disabled={status !== 'userTurn' || isMatrixFound || isMatrixMistake}
             style={dynamicStyle}
-            aria-label={`Tile ${index + 1}`}
+            aria-label={isBlitzDecoy ? `Decoy Trap Tile ${index + 1}` : `Tile ${index + 1}`}
           >
-            <div className="tile-ambient-glow" style={{ background: tileHue }} />
+            <div className="tile-ambient-glow" style={{ background: isBlitzDecoy ? '#ef4444' : tileHue }} />
 
             <div className="tile-content">
-              <span className="tile-glyph" style={{ color: isActive ? '#fff' : tileHue }}>
+              <span className="tile-glyph" style={{ color: isActive ? '#fff' : isBlitzDecoy ? '#fca5a5' : tileHue }}>
                 {isMatrixFound ? (
                   <Check size={26} color={tileHue} strokeWidth={3} />
-                ) : isMatrixMistake ? (
+                ) : isMatrixMistake || isBlitzDecoy ? (
                   <X size={26} color="#ef4444" strokeWidth={3} />
                 ) : (
                   glyph

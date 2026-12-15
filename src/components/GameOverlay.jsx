@@ -22,7 +22,8 @@ const MODE_LABELS = {
   sequence: 'Sequence',
   reverse: 'Reverse',
   matrix: 'Matrix',
-  match: 'Pairs'
+  match: 'Pairs',
+  blitz: 'Blitz'
 };
 
 function ProfileModal({
@@ -478,9 +479,9 @@ export default function GameOverlay({
             </div>
 
             <div className="help-section">
-              <h3 style={{ color: '#f59e0b' }}>4. Pairs Match &amp; Speed Bonus</h3>
+              <h3 style={{ color: '#f59e0b' }}>4. Pairs Match &amp; 5. Neural Blitz</h3>
               <p>
-                Memorize the brief board reveal at round start, then match identical symbol pairs before your 3 hearts run out. Clear any round quickly to earn a <strong>+25% ⚡ Speed Bonus</strong>!
+                In <strong>Pairs</strong>, memorize the board reveal and match symbol pairs. In <strong>Blitz</strong>, tap glowing targets before they vanish while avoiding red <strong>✕</strong> traps! Clear rounds fast for a <strong>+25% ⚡ Speed Bonus</strong>.
               </p>
             </div>
 

@@ -27,6 +27,7 @@ export default function GameStats({
       case 'userTurn':
         if (mode === 'reverse') return 'Echo Backward!';
         if (mode === 'match') return 'Match All Pairs!';
+        if (mode === 'blitz') return 'Tap Targets! Avoid ✕';
         return 'Your Turn: Echo!';
       case 'roundSuccess':
         return 'Perfect Recall! +Level';
@@ -39,7 +40,7 @@ export default function GameStats({
     }
   };
 
-  const showLives = mode === 'matrix' || mode === 'match' || difficulty === 'relaxed';
+  const showLives = mode === 'matrix' || mode === 'match' || mode === 'blitz' || difficulty === 'relaxed';
   const showProgress =
     (status === 'userTurn' || status === 'roundSuccess' || status === 'demonstrating') &&
     roundProgress?.total > 0;

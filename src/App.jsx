@@ -51,6 +51,7 @@ export default function App() {
     matrixFound,
     matrixMistakes,
     cards,
+    blitzDecoyTile,
     startGame,
     handleTileClick,
     replaySequence,
@@ -213,6 +214,7 @@ export default function App() {
             matrixFound={matrixFound}
             matrixMistakes={matrixMistakes}
             cards={cards}
+            blitzDecoyTile={blitzDecoyTile}
             onTileClick={handleTileClick}
             theme={theme}
           />

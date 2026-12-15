@@ -832,6 +832,15 @@ button {
   animation: foundPop 0.34s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
 
+.tile-decoy {
+  animation: decoyPulse 0.45s ease-in-out infinite alternate;
+}
+
+@keyframes decoyPulse {
+  0% { transform: scale(0.96); box-shadow: 0 0 18px rgba(239, 68, 68, 0.55); }
+  100% { transform: scale(1.01); box-shadow: 0 0 30px rgba(239, 68, 68, 0.9); }
+}
+
 @keyframes foundPop {
   0% { transform: scale(0.84); }
   55% { transform: scale(1.08); }
@@ -1104,6 +1113,11 @@ button {
   border-radius: var(--radius-full);
   gap: 2px;
   min-width: 0;
+}
+
+.mode-pill-group .pill-btn {
+  font-size: 10.5px;
+  padding: 3.5px 2px;
 }
 
 .pill-btn {
@@ -1911,7 +1925,12 @@ button {
     gap: 4px;
   }
 
-  .pill-btn {
+  .mode-pill-group .pill-btn {
+  font-size: 10.5px;
+  padding: 3.5px 2px;
+}
+
+.pill-btn {
     padding: 3px 6px;
     font-size: 10px;
   }

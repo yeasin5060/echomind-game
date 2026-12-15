@@ -119,14 +119,15 @@ export default function GameControls({
           {/* Mode Selector */}
           <div className="setting-group">
             <span className="setting-label">Mode</span>
-            <div className="pill-group">
+            <div className="pill-group mode-pill-group">
               <button
                 type="button"
                 className={`pill-btn ${mode === 'sequence' ? 'active' : ''}`}
                 onClick={() => setMode('sequence')}
                 style={mode === 'sequence' ? { background: theme.primary, color: '#fff' } : {}}
               >
-                Sequence
+                <span className="text-desktop">Sequence</span>
+                <span className="text-mobile">Seq</span>
               </button>
               <button
                 type="button"
@@ -135,7 +136,8 @@ export default function GameControls({
                 title="Echo the sequence in reverse order"
                 style={mode === 'reverse' ? { background: theme.primary, color: '#fff' } : {}}
               >
-                Reverse
+                <span className="text-desktop">Reverse</span>
+                <span className="text-mobile">Rev</span>
               </button>
               <button
                 type="button"
@@ -152,6 +154,15 @@ export default function GameControls({
                 style={mode === 'match' ? { background: theme.primary, color: '#fff' } : {}}
               >
                 Pairs
+              </button>
+              <button
+                type="button"
+                className={`pill-btn ${mode === 'blitz' ? 'active' : ''}`}
+                onClick={() => setMode('blitz')}
+                title="Neural Blitz: Tap glowing targets fast, avoid red traps!"
+                style={mode === 'blitz' ? { background: theme.primary, color: '#fff' } : {}}
+              >
+                Blitz
               </button>
             </div>
           </div>
