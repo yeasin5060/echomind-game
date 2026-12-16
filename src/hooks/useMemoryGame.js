@@ -247,6 +247,11 @@ export function useMemoryGame() {
   });
   const [dailyMode, setDailyMode] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(() => localStorage.getItem('echomind_sound') !== 'false');
+  const [soundVolume, setSoundVolume] = useState(() => {
+    const saved = parseFloat(localStorage.getItem('echomind_volume') || '0.85');
+    return Number.isFinite(saved) ? Math.min(1, Math.max(0.1, saved)) : 0.85;
+  });
+  const [showKeyHints, setShowKeyHints] = useState(() => localStorage.getItem('echomind_key_hints') !== 'false');
   const [soundStyle, setSoundStyle] = useState(() => {
     const saved = localStorage.getItem('echomind_sound_style');
     return saved && SOUND_STYLES[saved] ? saved : 'crystal';
@@ -289,6 +294,7 @@ export function useMemoryGame() {
   // Blitz mode specific (reflex targets & red decoys)
   const [blitzDecoyTile, setBlitzDecoyTile] = useState(null);
   const [blitzProgress, setBlitzProgress] = useState({ done: 0, total: 0 });
+  const [blitzStepInfo, setBlitzStepInfo] = useState({ key: 0, windowMs: 1000 });
 
   // Session stats tracking
   const [stats, setStats] = useState({
@@ -419,6 +425,14 @@ export function useMemoryGame() {
   }, [soundStyle]);
 
   useEffect(() => {
+    localStorage.setItem('echomind_volume', soundVolume.toString());
+  }, [soundVolume]);
+
+  useEffect(() => {
+    localStorage.setItem('echomind_key_hints', showKeyHints.toString());
+  }, [showKeyHints]);
+
+  useEffect(() => {
     localStorage.setItem('echomind_theme_v3', themeKey);
   }, [themeKey]);
 
@@ -478,8 +492,9 @@ export function useMemoryGame() {
       osc.type = type;
       osc.frequency.setValueAtTime(frequency, ctx.currentTime);
 
+      const peakGain = Math.max(0.02, 0.26 * soundVolume);
       gain.gain.setValueAtTime(0.001, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.24, ctx.currentTime + 0.03);
+      gain.gain.exponentialRampToValueAtTime(peakGain, ctx.currentTime + 0.03);
       gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + duration);
 
       osc.connect(gain);
@@ -490,7 +505,7 @@ export function useMemoryGame() {
     } catch {
       // Audio autoplay policy fallback
     }
-  }, [soundEnabled, getAudioContext]);
+  }, [soundEnabled, soundVolume, getAudioContext]);
 
   const playTileTone = useCallback((tileIndex) => {
     const freq = TILE_FREQUENCIES[tileIndex % TILE_FREQUENCIES.length] || 440;
@@ -804,7 +819,7 @@ export function useMemoryGame() {
     }
     const previewDuration = Math.max(850, basePreview - (nextLevel - 1) * 90);
 
-      scheduleTimeout(() => {
+    scheduleTimeout(() => {
       setCards((prev) =>
         prev.map((c) => (c.pairId === -1 ? c : { ...c, isFlipped: false }))
       );
@@ -848,6 +863,7 @@ export function useMemoryGame() {
 
     const baseWindow = difficulty === 'relaxed' ? 1450 : difficulty === 'hyper' ? 760 : 1050;
     const windowMs = Math.max(460, baseWindow - (curLevel - 1) * 45);
+    setBlitzStepInfo((prev) => ({ key: prev.key + 1, windowMs }));
 
     blitzStepTimerRef.current = setTimeout(() => {
       blitzStepTimerRef.current = null;
@@ -866,7 +882,6 @@ export function useMemoryGame() {
       } else {
         // Missed valid target!
         playErrorSound();
-        triggerMistakeFlash();
         setStreak(0);
         streakRef.current = 0;
 
@@ -881,6 +896,7 @@ export function useMemoryGame() {
           triggerMistakeFlash();
           finalizeGameInCareer(scoreRef.current, maxStreakRef.current, levelRef.current);
         } else {
+          triggerMistakeFlash();
           scheduleTimeout(() => {
             if (spawnNextBlitzRef.current) spawnNextBlitzRef.current(curLevel);
           }, 420);
@@ -1075,7 +1091,9 @@ export function useMemoryGame() {
       streakRef.current = 0;
 
       if (difficulty === 'relaxed' && lives > 1) {
-        setLives((l) => l - 1);
+        const nextLives = lives - 1;
+        livesRef.current = nextLives;
+        setLives(nextLives);
         seqInputRef.current = [];
         setPlayerInputSequence([]);
         setStatus('demonstrating');
@@ -1257,6 +1275,7 @@ export function useMemoryGame() {
       streakRef.current = 0;
 
       const remainingLives = lives - 1;
+      livesRef.current = remainingLives;
       setLives(remainingLives);
 
       if (remainingLives <= 0) {
@@ -1348,7 +1367,9 @@ export function useMemoryGame() {
             const clearBonus = Math.round(200 * levelRef.current * difficultyBonus * gridBonus * dailyBonus * speedFactor);
             awardPoints(matchPoints + clearBonus, isFast);
 
-            setLives((l) => Math.min(3, l + 1));
+            const nextLives = Math.min(3, livesRef.current + 1);
+            livesRef.current = nextLives;
+            setLives(nextLives);
             setStats((prev) => ({
               ...prev,
               roundsCompleted: prev.roundsCompleted + 1,
@@ -1395,6 +1416,7 @@ export function useMemoryGame() {
           streakRef.current = 0;
 
           const remainingLives = lives - 1;
+          livesRef.current = remainingLives;
           setLives(remainingLives);
           if (remainingLives <= 0) {
             triggerGameOver(maxStreakRef.current);
@@ -1716,7 +1738,12 @@ export function useMemoryGame() {
     dailyBestToday: career.dailyBestDate === getTodayDateStr() ? (career.dailyBestScore || 0) : 0,
     soundEnabled,
     setSoundEnabled,
+    soundVolume,
+    setSoundVolume,
+    showKeyHints,
+    setShowKeyHints,
     soundStyle,
+    setSoundStyle,
     cycleSoundStyle,
     theme: THEMES[themeKey] || THEMES.studio,
     themeKey,
@@ -1755,6 +1782,7 @@ export function useMemoryGame() {
     matrixMistakes,
     cards,
     blitzDecoyTile,
+    blitzStepInfo,
 
     // Actions
     startGame,

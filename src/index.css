@@ -836,6 +836,30 @@ button {
   animation: decoyPulse 0.45s ease-in-out infinite alternate;
 }
 
+.blitz-timer-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  transform-origin: left center;
+  opacity: 0.92;
+  pointer-events: none;
+  animation: blitzDrain var(--blitz-ms, 1000ms) linear forwards;
+}
+
+@keyframes blitzDrain {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .tile-key-hint {
+    display: none;
+  }
+}
+
 @keyframes decoyPulse {
   0% { transform: scale(0.96); box-shadow: 0 0 18px rgba(239, 68, 68, 0.55); }
   100% { transform: scale(1.01); box-shadow: 0 0 30px rgba(239, 68, 68, 0.9); }
@@ -1726,6 +1750,73 @@ button {
 .theme-swatch-btn.active {
   transform: scale(1.15);
   box-shadow: 0 0 10px rgba(255, 255, 255, 0.4);
+}
+
+.prefs-card {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+}
+
+.pref-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pref-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.pref-pills {
+  display: flex;
+  gap: 4px;
+}
+
+.pref-pill-btn,
+.pref-toggle-btn {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--card-border);
+  color: var(--text-secondary);
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.pref-pill-btn:hover,
+.pref-toggle-btn:hover {
+  color: var(--text-primary);
+  border-color: var(--card-border-hover);
+}
+
+.volume-slider {
+  flex: 1;
+  height: 4px;
+  cursor: pointer;
+}
+
+.volume-pct {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  width: 34px;
+  text-align: right;
 }
 
 .achievements-section {

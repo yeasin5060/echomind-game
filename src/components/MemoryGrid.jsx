@@ -40,6 +40,8 @@ export default function MemoryGrid({
   matrixMistakes,
   cards,
   blitzDecoyTile,
+  blitzStepInfo,
+  showKeyHints = true,
   onTileClick,
   theme
 }) {
@@ -124,7 +126,7 @@ export default function MemoryGrid({
               <div className="card-inner">
                 <div className="card-front">
                   <span className="card-back-pattern">◈</span>
-                  <span className="tile-key-hint">{getKeyLabel(index)}</span>
+                  {showKeyHints && <span className="tile-key-hint">{getKeyLabel(index)}</span>}
                 </div>
                 <div
                   className="card-back"
@@ -230,8 +232,21 @@ export default function MemoryGrid({
                   glyph
                 )}
               </span>
-              <span className="tile-key-hint">{getKeyLabel(index)}</span>
+              <span className="tile-key-hint" style={showKeyHints ? undefined : { display: 'none' }}>
+                {getKeyLabel(index)}
+              </span>
             </div>
+
+            {mode === 'blitz' && status === 'userTurn' && (isActive || isBlitzDecoy) && blitzStepInfo && (
+              <div
+                key={blitzStepInfo.key}
+                className="blitz-timer-bar"
+                style={{
+                  '--blitz-ms': `${blitzStepInfo.windowMs}ms`,
+                  background: isBlitzDecoy ? '#ef4444' : '#ffffff'
+                }}
+              />
+            )}
 
             {isActive && (
               <>

@@ -14,9 +14,11 @@ import {
   Trash2,
   Share2,
   Check,
-  Clock
+  Clock,
+  Volume2,
+  Keyboard
 } from 'lucide-react';
-import { getNeuralRank, ACHIEVEMENTS } from '../hooks/useMemoryGame';
+import { getNeuralRank, ACHIEVEMENTS, SOUND_STYLES } from '../hooks/useMemoryGame';
 
 const MODE_LABELS = {
   sequence: 'Sequence',
@@ -34,6 +36,12 @@ function ProfileModal({
   themes,
   themeKey,
   onSelectTheme,
+  soundStyle,
+  setSoundStyle,
+  soundVolume,
+  setSoundVolume,
+  showKeyHints,
+  setShowKeyHints,
   onResetCareer,
   onCloseProfile
 }) {
@@ -142,6 +150,58 @@ function ProfileModal({
                     }}
                   />
                 ))}
+              </div>
+            </div>
+
+            {/* Audio & Board Preferences */}
+            <div className="prefs-card">
+              <div className="pref-row">
+                <span className="pref-label">
+                  <Volume2 size={12} /> Sound
+                </span>
+                <div className="pref-pills">
+                  {Object.values(SOUND_STYLES).map((st) => (
+                    <button
+                      key={st.id}
+                      type="button"
+                      className={`pref-pill-btn ${soundStyle === st.id ? 'active' : ''}`}
+                      onClick={() => setSoundStyle(st.id)}
+                      style={soundStyle === st.id ? { borderColor: theme.primary, color: theme.primary } : {}}
+                    >
+                      {st.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="pref-row">
+                <span className="pref-label">Volume</span>
+                <input
+                  type="range"
+                  min="10"
+                  max="100"
+                  step="5"
+                  value={Math.round((soundVolume ?? 0.85) * 100)}
+                  onChange={(e) => setSoundVolume(parseInt(e.target.value, 10) / 100)}
+                  className="volume-slider"
+                  aria-label="Master Volume"
+                  style={{ accentColor: theme.primary }}
+                />
+                <span className="volume-pct">{Math.round((soundVolume ?? 0.85) * 100)}%</span>
+              </div>
+
+              <div className="pref-row">
+                <span className="pref-label">
+                  <Keyboard size={12} /> Key Hints
+                </span>
+                <button
+                  type="button"
+                  className={`pref-toggle-btn ${showKeyHints ? 'on' : ''}`}
+                  onClick={() => setShowKeyHints(!showKeyHints)}
+                  style={showKeyHints ? { borderColor: theme.secondary, color: theme.secondary } : {}}
+                >
+                  {showKeyHints ? 'Visible' : 'Hidden'}
+                </button>
               </div>
             </div>
 
@@ -431,6 +491,12 @@ export default function GameOverlay({
   themes,
   themeKey,
   onSelectTheme,
+  soundStyle,
+  setSoundStyle,
+  soundVolume,
+  setSoundVolume,
+  showKeyHints,
+  setShowKeyHints,
   onRestart,
   onResume,
   onQuitToMenu,
@@ -527,6 +593,12 @@ export default function GameOverlay({
         themes={themes}
         themeKey={themeKey}
         onSelectTheme={onSelectTheme}
+        soundStyle={soundStyle}
+        setSoundStyle={setSoundStyle}
+        soundVolume={soundVolume}
+        setSoundVolume={setSoundVolume}
+        showKeyHints={showKeyHints}
+        setShowKeyHints={setShowKeyHints}
         onResetCareer={onResetCareer}
         onCloseProfile={onCloseProfile}
       />

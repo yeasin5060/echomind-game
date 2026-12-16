@@ -23,7 +23,12 @@ export default function App() {
     dailyBestToday,
     soundEnabled,
     setSoundEnabled,
+    soundVolume,
+    setSoundVolume,
+    showKeyHints,
+    setShowKeyHints,
     soundStyle,
+    setSoundStyle,
     cycleSoundStyle,
     theme,
     themeKey,
@@ -52,6 +57,7 @@ export default function App() {
     matrixMistakes,
     cards,
     blitzDecoyTile,
+    blitzStepInfo,
     startGame,
     handleTileClick,
     replaySequence,
@@ -215,6 +221,8 @@ export default function App() {
             matrixMistakes={matrixMistakes}
             cards={cards}
             blitzDecoyTile={blitzDecoyTile}
+            blitzStepInfo={blitzStepInfo}
+            showKeyHints={showKeyHints}
             onTileClick={handleTileClick}
             theme={theme}
           />
@@ -257,6 +265,12 @@ export default function App() {
           themes={themes}
           themeKey={themeKey}
           onSelectTheme={selectTheme}
+          soundStyle={soundStyle}
+          setSoundStyle={setSoundStyle}
+          soundVolume={soundVolume}
+          setSoundVolume={setSoundVolume}
+          showKeyHints={showKeyHints}
+          setShowKeyHints={setShowKeyHints}
           onRestart={startGame}
           onResume={togglePause}
           onQuitToMenu={resetGame}
